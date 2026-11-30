@@ -2978,6 +2978,81 @@ const academyRealtime=db.channel("academy-content-live")
   .on("postgres_changes",{event:"*",schema:"public",table:"academy_live_classes"},()=>loadPublicAcademyUpdates())
   .subscribe();
 
+// Automatic logout after 30 minutes without student/admin activity.
+const DK_IDLE_TIMEOUT_MINUTES = 30;
+const DK_IDLE_WARNING_MINUTES = 1;
+let dkIdleWarningTimer = null;
+let dkIdleLogoutTimer = null;
+let dkIdleUserId = null;
+let dkIdleBanner = null;
+
+function hideDkIdleWarning() {
+  if (dkIdleBanner) dkIdleBanner.style.display = "none";
+}
+
+function clearDkIdleTimers() {
+  clearTimeout(dkIdleWarningTimer);
+  clearTimeout(dkIdleLogoutTimer);
+  dkIdleWarningTimer = null;
+  dkIdleLogoutTimer = null;
+  hideDkIdleWarning();
+}
+
+function showDkIdleWarning() {
+  if (!dkIdleBanner) {
+    dkIdleBanner = document.createElement("div");
+    dkIdleBanner.id = "dkIdleWarning";
+    dkIdleBanner.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10000;width:min(92vw,460px);padding:16px;background:#102743;color:#fff;border:1px solid #e8bd60;border-radius:12px;box-shadow:0 8px 28px #0009;text-align:center;font:14px Arial,sans-serif;";
+    const message = document.createElement("div");
+    message.textContent = "You have been inactive. You will be logged out in 1 minute.";
+    message.style.marginBottom = "12px";
+    const stayButton = document.createElement("button");
+    stayButton.type = "button";
+    stayButton.textContent = "Stay logged in";
+    stayButton.addEventListener("click", resetDkIdleTimer);
+    const logoutButton = document.createElement("button");
+    logoutButton.type = "button";
+    logoutButton.textContent = "Log out now";
+    logoutButton.style.cssText = "margin-left:8px;background:#b91c1c;color:#fff;border-color:#f87171;";
+    logoutButton.addEventListener("click", async () => {
+      clearDkIdleTimers();
+      const { error } = await db.auth.signOut();
+      if (error) console.error("Manual idle logout failed:", error);
+    });
+    dkIdleBanner.append(message, stayButton, logoutButton);
+    document.body.appendChild(dkIdleBanner);
+  }
+  dkIdleBanner.style.display = "block";
+}
+
+function resetDkIdleTimer() {
+  if (!dkIdleUserId) return;
+  clearDkIdleTimers();
+  dkIdleWarningTimer = setTimeout(showDkIdleWarning,
+    (DK_IDLE_TIMEOUT_MINUTES - DK_IDLE_WARNING_MINUTES) * 60 * 1000);
+  dkIdleLogoutTimer = setTimeout(async () => {
+    const { error } = await db.auth.signOut();
+    if (error) console.error("Automatic idle logout failed:", error);
+  }, DK_IDLE_TIMEOUT_MINUTES * 60 * 1000);
+}
+
+function updateDkIdleSession(session) {
+  const nextUserId = session?.user?.id || null;
+  if (!nextUserId) {
+    dkIdleUserId = null;
+    clearDkIdleTimers();
+    return;
+  }
+  if (dkIdleUserId !== nextUserId) {
+    dkIdleUserId = nextUserId;
+    resetDkIdleTimer();
+  }
+}
+
+["pointerdown", "keydown", "touchstart", "scroll", "click", "mousemove"].forEach(eventName => {
+  document.addEventListener(eventName, resetDkIdleTimer, { passive: true });
+});
+
 db.auth.onAuthStateChange((event, session) => {
   document.getElementById("authNav").style.display =
     session ? "none" : "block";
@@ -2987,6 +3062,8 @@ db.auth.onAuthStateChange((event, session) => {
 
   document.getElementById("student-dashboard").style.display =
     session ? "block" : "none";
+
+  updateDkIdleSession(session);
 
   checkAdminAccess(session?.user);
 
