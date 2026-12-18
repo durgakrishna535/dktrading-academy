@@ -21,7 +21,38 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:11px}.fo-fields{grid-column:
 .status{min-height:20px;color:var(--gold);font-size:13px;margin-top:10px}.auth{max-width:430px;margin:60px auto}.auth form{grid-template-columns:1fr}.auth form button{grid-column:auto}.hidden{display:none!important}.foot{margin-top:22px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}}
 @media(max-width:520px){main{width:92%;margin-top:20px}.grid{gap:9px}.metric,.panel{padding:13px}.metric strong{font-size:20px}.toolbar>*{flex:1}.toolbar input,.toolbar select{min-width:0;width:100%}form{gap:9px}header{align-items:flex-start}.brand{font-size:18px}}
-.report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.report-grid .metric strong{font-size:clamp(19px,2.5vw,25px)}.risk-panel{margin:14px 0;border:1px solid #8b7135;background:linear-gradient(145deg,#211b0b,#0b130c)}.risk-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}.risk-controls button{height:40px}.risk-alert{margin-top:12px;padding:11px;border:1px solid #8b7135;border-radius:8px;color:var(--gold);line-height:1.5}.risk-alert.safe{border-color:#29452b;color:var(--green)}.report-table{min-width:420px}.report-section{margin:14px 0 20px}@media(max-width:700px){.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.risk-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+.report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.report-grid .metric strong{font-size:clamp(19px,2.5vw,25px)}.risk-panel{margin:14px 0;border:1px solid #8b7135;background:linear-gradient(145deg,#211b0b,#0b130c)}.risk-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}.risk-controls button{height:40px}.risk-alert{margin-top:12px;padding:11px;border:1px solid #8b7135;border-radius:8px;color:var(--gold);line-height:1.5}.risk-alert.safe{border-color:#29452b;color:var(--green)}.report-table{min-width:420px}.report-section{margin:14px 0 20px}@media(max-width:700px){.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.risk-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* DK Trading Journal: distinct broker-terminal dashboard palette */
+:root{color-scheme:dark;--bg:#07111f;--panel:#101d2e;--line:#263d57;--green:#25d695;--muted:#9aadc2;--red:#ff5b6e;--gold:#f0bd62}
+body{background:radial-gradient(ellipse at top left,#142d4b 0,#07111f 58%,#050b14 100%);color:#edf5ff}
+header{background:#091729;border-bottom:1px solid #2875a6}
+.brand,h1,a{color:#4bd5e8}
+.panel{background:linear-gradient(145deg,#12263d,#0c192a);border:1px solid #294766;box-shadow:0 10px 28px #0007}
+.metric{background:linear-gradient(145deg,#173452,#10243a);border:1px solid #315675;box-shadow:0 8px 22px #0006;position:relative;overflow:hidden}
+.metric:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#4bd5e8}
+.metric label{color:#a9bfd5}
+.metric strong{color:#e8f5ff}
+.metric strong.profit,.profit{color:#25d695!important}
+.metric strong.loss,.loss{color:#ff5b6e!important}
+.panel h2,th{color:#59cde0}
+button,.btn{background:#25aeca;border:1px solid #4bd5e8;color:#061522}
+button.secondary,.btn.secondary{background:#122b42;color:#65d8e8;border-color:#367d9c}
+button.danger{background:#5a202b;border-color:#ff5b6e;color:#ffe5e8}
+input,select,textarea{background:#081729;color:#edf5ff;border:1px solid #34516e}
+input:focus,select:focus,textarea:focus{outline:1px solid #4bd5e8;border-color:#4bd5e8}
+td{border-bottom-color:#263f59}
+.fo-fields{background:#0c2033;border-color:#367d9c}
+.fo-fields h3{color:#59cde0}
+.risk-panel{background:linear-gradient(145deg,#352a17,#1c2030);border-color:#9b783b}
+.risk-panel h2{color:#f0bd62}
+.risk-alert{background:#292316;border-color:#9b783b;color:#f0bd62}
+.risk-alert.safe{background:#102c27;border-color:#247c5b;color:#25d695}
+.report-section{background:linear-gradient(145deg,#142b43,#0c192a);border-color:#3b6485}
+.report-grid .metric{background:linear-gradient(145deg,#183c59,#10243a)}
+.report-table th{background:#102a41}
+.status{color:#f0bd62}
+@media(max-width:700px){.panel,.metric{box-shadow:0 5px 14px #0006}}
+</style>
 </head>
 <body>
 <header><div class="brand">DK TRADING JOURNAL<small>DISCIPLINE · DATA · CONSISTENCY</small></div><div><a href="./index.html">← DK Trading Academy</a></div></header>
