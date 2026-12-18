@@ -65,6 +65,22 @@ td{border-bottom-color:#263f59}
 .report-section .report-table th,.report-section .report-table td{padding:7px 8px}
 @media(max-width:520px){.report-section{padding:11px}.report-section .report-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.report-section .report-grid .metric{padding:10px}.report-section .report-grid .metric strong{font-size:15px}.report-section .report-table{min-width:330px}}
 
+
+/* Mobile-first Add Trade form refinements */
+@media(max-width:700px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  #tradeForm{grid-template-columns:minmax(0,1fr);gap:10px}
+  #tradeForm>label,#tradeForm>.fo-fields,#tradeForm>button{grid-column:1/-1;min-width:0}
+  #tradeForm label{font-size:12px}
+  #tradeForm input,#tradeForm select,#tradeForm textarea{min-height:44px;padding:11px 12px;font-size:16px}
+  #tradeForm textarea{min-height:76px}
+  #tradeForm .fo-fields{grid-template-columns:minmax(0,1fr);gap:10px;padding:11px}
+  #tradeForm .fo-fields h3{grid-column:1/-1}
+  #tradeForm button{width:100%;min-height:46px;margin-top:2px}
+  #formTitle{font-size:17px;margin-bottom:12px}
+  #tradeForm .full{grid-column:1/-1}
+}
+
 </style>
 </head>
 <body>
