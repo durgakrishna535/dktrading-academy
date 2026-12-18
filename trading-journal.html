@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030d1c">
+<title>Trading Journal | DK Trading Academy</title>
+<style>
+:root{--bg:#030d1c;--panel:#0d2038;--panel2:#102743;--line:#29415d;--gold:#e8bd60;--text:#f5f7fb;--muted:#9eafc4;--green:#20c997;--red:#ff6b78;--blue:#60a5fa}
+*{box-sizing:border-box}body{margin:0;color:var(--text);font:15px Arial,sans-serif;background:radial-gradient(ellipse at 50% 0%,#16395d,var(--bg) 65%);min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:#030d1cf2;border-bottom:1px solid #9b783c;padding:14px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:800;color:var(--gold);letter-spacing:.5px}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:4px}
+a{color:var(--gold);text-decoration:none}button,.btn{border:1px solid var(--gold);background:var(--gold);color:#09172a;border-radius:8px;padding:11px 15px;font-weight:700;cursor:pointer}
+button.secondary,.btn.secondary{background:transparent;color:var(--gold)}button.danger{background:#421d2b;color:#ffd9de;border-color:#9c4653}
+main{max-width:1200px;margin:auto;padding:26px 5% 60px}.top{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap;margin-bottom:20px}h1{font-size:clamp(26px,5vw,38px);margin:0 0 7px}.muted{color:var(--muted)}.small{font-size:12px}
+.panel,.metric{background:linear-gradient(145deg,var(--panel2),#08172b);border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 8px 24px #0003}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:16px 0 20px}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:25px;margin-top:9px;font-variant-numeric:tabular-nums}.positive{color:var(--green)!important}.negative{color:var(--red)!important}
+.layout{display:grid;grid-template-columns:minmax(280px, .9fr) minmax(0,1.5fr);gap:16px}.panel h2{font-size:18px;margin:0 0 15px;color:var(--gold)}
+form{display:grid;grid-template-columns:1fr 1fr;gap:11px}label{display:block;color:var(--muted);font-size:12px}input,select,textarea{width:100%;margin-top:6px;background:#061426;color:var(--text);border:1px solid #3a526d;border-radius:7px;padding:10px;font:inherit;min-width:0}textarea{min-height:70px;resize:vertical}.wide{grid-column:1/-1}.form-actions{display:flex;gap:9px;flex-wrap:wrap}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.toolbar input{max-width:230px;margin:0}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:720px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #29415d;font-size:13px;white-space:nowrap}th{color:#9fc9ff;font-weight:700}td.notes{white-space:normal;min-width:140px}
+#message{min-height:18px;color:var(--gold);font-size:13px;margin:8px 0}.empty{text-align:center;padding:28px;color:var(--muted)}
+.auth{max-width:440px;margin:8vh auto;padding:25px}.auth form{grid-template-columns:1fr}.hidden{display:none!important}
+#importFile{max-width:230px}.hint{line-height:1.6;color:var(--muted);font-size:12px}.footer{margin-top:20px;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:850px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}}
+@media(max-width:480px){header{padding:12px 4%}main{padding:20px 4% 45px}.metrics{gap:8px}.metric{padding:13px}.metric strong{font-size:21px}.panel{padding:14px}form{grid-template-columns:1fr 1fr}button,.btn{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header><div class="brand">✦ DK TRADING JOURNAL<small>Private trading performance workspace</small></div><div style="display:flex;gap:8px;align-items:center"><a class="btn secondary" href="./index.html">Academy</a><button id="logoutBtn" class="secondary hidden">Log out</button></div></header>
+<main>
+<section id="authView" class="panel auth hidden">
+<h1>Journal Login</h1><p class="muted">Sign in with your existing DK Trading Academy account.</p>
+<form id="loginForm"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button type="submit">Sign in</button></form><p id="authMessage" class="small"></p>
+</section>
+<section id="appView" class="hidden">
+<div class="top"><div><h1>Trading Journal</h1><div class="muted">Record every trade. Review the process. Improve your execution.</div></div><div class="muted small" id="userLabel"></div></div>
+<div class="metrics">
+<div class="metric"><span>Net P&amp;L</span><strong id="netPnl">₹0.00</strong></div>
+<div class="metric"><span>Win rate</span><strong id="winRate">0%</strong></div>
+<div class="metric"><span>Closed trades</span><strong id="tradeCount">0</strong></div>
+<div class="metric"><span>Profit factor</span><strong id="profitFactor">—</strong></div>
+</div>
+<div class="layout">
+<section class="panel"><h2 id="formTitle">Add a trade</h2>
+<form id="tradeForm">
+<label>Date &amp; time<input id="tradeDate" type="datetime-local" required></label>
+<label>Market<select id="market"><option>Forex</option><option>Commodities</option><option>Crypto</option><option>Indian F&amp;O</option><option>Stocks</option><option>Other</option></select></label>
+<label>Symbol<input id="symbol" placeholder="XAUUSD / BTCUSD / NIFTY" required></label>
+<label>Direction<select id="side"><option value="BUY">Buy / Long</option><option value="SELL">Sell / Short</option></select></label>
+<label>Entry price<input id="entry" type="number" step="any" min="0" required></label>
+<label>Exit price<input id="exit" type="number" step="any" min="0" required></label>
+<label>Quantity / lot size<input id="quantity" type="number" step="any" min="0.00000001" required></label>
+<label>Fees / charges (₹)<input id="fees" type="number" step="any" min="0" value="0"></label>
+<label>Stop loss<input id="stopLoss" type="number" step="any" min="0"></label>
+<label>Target<input id="target" type="number" step="any" min="0"></label>
+<label>Strategy<input id="strategy" placeholder="Breakout / pullback / etc."></label>
+<label>Emotion<select id="emotion"><option value="">Select</option><option>Calm</option><option>Confident</option><option>Fearful</option><option>Greedy</option><option>Revenge trading</option><option>FOMO</option></select></label>
+<label class="wide">Notes / lesson learned<textarea id="notes" placeholder="Why did you enter? Did you follow your plan?"></textarea></label>
+<div class="wide form-actions"><button type="submit" id="saveBtn">Save trade</button><button type="button" class="secondary hidden" id="cancelEdit">Cancel edit</button></div>
+</form><p id="message"></p>
+<p class="hint">P&amp;L formula: (Exit − Entry) × Quantity for Buy; (Entry − Exit) × Quantity for Sell; fees are deducted. Enter quantity in the instrument's contract/lot units so the result matches your broker statement.</p>
+</section>
+<section class="panel"><h2>Trade history</h2>
+<div class="toolbar"><input id="searchTrades" placeholder="Search symbol or strategy"><select id="periodFilter" style="max-width:150px"><option value="all">All time</option><option value="30">Last 30 days</option><option value="7">Last 7 days</option></select><button class="secondary" id="exportBtn" type="button">Export CSV</button><label class="btn secondary" for="importFile">Import CSV</label><input id="importFile" type="file" accept=".csv,text/csv" class="hidden"></div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Net P&amp;L</th><th>Strategy / notes</th><th>Action</th></tr></thead><tbody id="tradeRows"><tr><td colspan="8" class="empty">Loading trades…</td></tr></tbody></table></div>
+<p class="hint">CSV import accepts columns: trade_date, market, symbol, side, entry_price, exit_price, quantity, fees, stop_loss, target, strategy, emotion, notes. API-based exchange sync will be added through a secure server-side connection; never paste API secrets into this page.</p>
+</section>
+</div>
+<p class="footer">Your journal records are private to your signed-in account under database row-level security. Trading journal analytics are for record-keeping and education, not a guarantee of future results.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
+<script>
+const SUPABASE_URL="https://labwytrvluddgezempyf.supabase.co";
+const SUPABASE_KEY="sb_publishable_vCScgztK_z-kiVMUgg3d8w_R8FuUcxx";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null, trades=[], editingId=null;
+const $=id=>document.getElementById(id);
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pnl=t=>((t.side==="SELL"?(Number(t.entry_price)-Number(t.exit_price)):(Number(t.exit_price)-Number(t.entry_price)))*Number(t.quantity))-Number(t.fees||0);
+function setMessage(s){$("message").textContent=s}
+function dateNow(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+function showAuth(msg=""){ $("authView").classList.remove("hidden");$("appView").classList.add("hidden");$("logoutBtn").classList.add("hidden");$("authMessage").textContent=msg}
+async function showApp(user){currentUser=user;$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("userLabel").textContent=user.email||"";await loadTrades()}
+async function loadTrades(){ $("tradeRows").innerHTML='<tr><td colspan="8" class="empty">Loading…</td></tr>';const {data,error}=await db.from("trading_journal_trades").select("*").order("trade_date",{ascending:false});if(error){$("tradeRows").innerHTML='<tr><td colspan="8" class="empty">Could not load trades. Run the SQL setup file in Supabase first.</td></tr>';setMessage(error.message);return}trades=data||[];render()}
+function render(){const net=trades.reduce((s,t)=>s+pnl(t),0),wins=trades.filter(t=>pnl(t)>0),losses=trades.filter(t=>pnl(t)<0),grossWin=wins.reduce((s,t)=>s+pnl(t),0),grossLoss=Math.abs(losses.reduce((s,t)=>s+pnl(t),0));$("netPnl").textContent=money(net);$("netPnl").className=net>=0?"positive":"negative";$("winRate").textContent=(trades.length?wins.length/trades.length*100:0).toFixed(1)+"%";$("tradeCount").textContent=trades.length;$("profitFactor").textContent=grossLoss?(grossWin/grossLoss).toFixed(2):grossWin?"∞":"—";
+const q=$("searchTrades").value.trim().toLowerCase(),period=$("periodFilter").value,cut=period==="all"?0:Date.now()-Number(period)*86400000;const visible=trades.filter(t=>(!q||[t.symbol,t.strategy,t.notes].join(" ").toLowerCase().includes(q))&&(!cut||new Date(t.trade_date).getTime()>=cut));$("tradeRows").innerHTML="";if(!visible.length){$("tradeRows").innerHTML='<tr><td colspan="8" class="empty">No matching trades yet. Add your first trade.</td></tr>';return}visible.forEach(t=>{const tr=document.createElement("tr"),v=[new Date(t.trade_date).toLocaleString("en-IN"),t.symbol,t.side,Number(t.entry_price)+" → "+Number(t.exit_price),t.quantity,money(pnl(t)),[t.strategy,t.notes].filter(Boolean).join(" · ")];v.forEach((x,i)=>{const td=document.createElement("td");td.textContent=x;if(i===5)td.className=pnl(t)>=0?"positive":"negative";if(i===6)td.className="notes";tr.appendChild(td)});const action=document.createElement("td"),edit=document.createElement("button"),del=document.createElement("button");edit.textContent="Edit";edit.className="secondary";edit.onclick=()=>startEdit(t);del.textContent="Delete";del.className="danger";del.style.marginLeft="5px";del.onclick=()=>deleteTrade(t.id);action.append(edit,del);tr.appendChild(action);$("tradeRows").appendChild(tr)})}
+function formData(){return{trade_date:new Date($("tradeDate").value).toISOString(),market:$("market").value,symbol:$("symbol").value.trim().toUpperCase(),side:$("side").value,entry_price:Number($("entry").value),exit_price:Number($("exit").value),quantity:Number($("quantity").value),fees:Number($("fees").value||0),stop_loss:$("stopLoss").value?Number($("stopLoss").value):null,target:$("target").value?Number($("target").value):null,strategy:$("strategy").value.trim(),emotion:$("emotion").value,notes:$("notes").value.trim()}}
+function resetForm(){$("tradeForm").reset();$("tradeDate").value=dateNow();$("fees").value="0";editingId=null;$("formTitle").textContent="Add a trade";$("saveBtn").textContent="Save trade";$("cancelEdit").classList.add("hidden")}
+function startEdit(t){editingId=t.id;$("tradeDate").value=new Date(t.trade_date).toISOString().slice(0,16);$("market").value=t.market||"Other";$("symbol").value=t.symbol;$("side").value=t.side;$("entry").value=t.entry_price;$("exit").value=t.exit_price;$("quantity").value=t.quantity;$("fees").value=t.fees||0;$("stopLoss").value=t.stop_loss??"";$("target").value=t.target??"";$("strategy").value=t.strategy||"";$("emotion").value=t.emotion||"";$("notes").value=t.notes||"";$("formTitle").textContent="Edit trade";$("saveBtn").textContent="Update trade";$("cancelEdit").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}
+async function deleteTrade(id){if(!confirm("Delete this trade permanently?"))return;const {error}=await db.from("trading_journal_trades").delete().eq("id",id);if(error){setMessage(error.message);return}setMessage("Trade deleted.");await loadTrades()}
+$("tradeForm").addEventListener("submit",async e=>{e.preventDefault();setMessage("Saving…");const payload=formData();if(!payload.symbol||!Number.isFinite(payload.entry_price)||!Number.isFinite(payload.exit_price)||!payload.quantity||payload.quantity<=0){setMessage("Check the required trade fields.");return}let query=editingId?db.from("trading_journal_trades").update(payload).eq("id",editingId):db.from("trading_journal_trades").insert({...payload,user_id:currentUser.id});const {error}=await query;if(error){setMessage(error.message);return}resetForm();setMessage("Trade saved successfully.");await loadTrades()});
+$("cancelEdit").onclick=resetForm;$("searchTrades").oninput=render;$("periodFilter").onchange=render;
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("authMessage").textContent="Signing in…";const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){$("authMessage").textContent=error.message;return}await showApp(data.user)});
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();showAuth("You have been logged out.")};
+$("exportBtn").onclick=()=>{const cols=["trade_date","market","symbol","side","entry_price","exit_price","quantity","fees","stop_loss","target","strategy","emotion","notes"];const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[cols.join(","),...trades.map(t=>cols.map(k=>esc(t[k])).join(","))].join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="dk-trading-journal.csv";a.click();URL.revokeObjectURL(a.href)};
+function parseCSV(s){const rows=[];let row=[],v="",quoted=false;for(let i=0;i<s.length;i++){const c=s[i];if(c==='"'&&quoted&&s[i+1]==='"'){v+='"';i++}else if(c==='"')quoted=!quoted;else if(c===","&&!quoted){row.push(v);v=""}else if((c==="\n"||c==="\r")&&!quoted){if(c==="\r"&&s[i+1]==="\n")i++;row.push(v);if(row.some(x=>x!==""))rows.push(row);row=[];v=""}else v+=c}row.push(v);if(row.some(x=>x!==""))rows.push(row);const headers=rows.shift().map(x=>x.trim().toLowerCase());return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||"").trim()])))}
+$("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const rows=parseCSV(await f.text());const allowed=["trade_date","market","symbol","side","entry_price","exit_price","quantity","fees","stop_loss","target","strategy","emotion","notes"];const payload=rows.map(r=>{const x={};allowed.forEach(k=>{if(r[k]!==undefined&&r[k]!=="")x[k]=r[k]});x.user_id=currentUser.id;x.trade_date=x.trade_date||new Date().toISOString();x.market=x.market||"Other";x.symbol=(x.symbol||"").toUpperCase();x.side=(x.side||"BUY").toUpperCase();x.entry_price=Number(x.entry_price);x.exit_price=Number(x.exit_price);x.quantity=Number(x.quantity);x.fees=Number(x.fees||0);if(x.stop_loss!==undefined)x.stop_loss=Number(x.stop_loss);if(x.target!==undefined)x.target=Number(x.target);return x}).filter(x=>x.symbol&&["BUY","SELL"].includes(x.side)&&Number.isFinite(x.entry_price)&&Number.isFinite(x.exit_price)&&x.quantity>0);if(!payload.length)throw new Error("No valid rows. Check the required CSV column names.");const {error}=await db.from("trading_journal_trades").insert(payload);if(error)throw error;setMessage(payload.length+" trades imported.");await loadTrades()}catch(err){setMessage("CSV import failed: "+err.message)}finally{e.target.value=""}};
+$("tradeDate").value=dateNow();
+(async()=>{const {data,error}=await db.auth.getSession();if(error){showAuth(error.message);return}if(data.session)await showApp(data.session.user);else showAuth()})();
+db.auth.onAuthStateChange((event,session)=>{if(!session&&event!=="INITIAL_SESSION")showAuth("Please sign in to continue.")});
+</script>
+</body></html>
