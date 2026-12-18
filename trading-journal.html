@@ -50,16 +50,23 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:11px}.fo-fields{grid-column:
 <div class="metric"><label>TRADES TODAY</label><strong id="todayTrades">0</strong></div>
 </div>
 <section class="panel report-section">
-<h2>Calendar P&amp;L Report</h2>
-<p class="muted">Select any date to see that Monday–Sunday week's P&amp;L, or select a month to see the full month's P&amp;L.</p>
-<div class="risk-controls">
-<label>Select a week (choose any day)<input id="weekPicker" type="date"></label>
-<label>Select a month<input id="monthPicker" type="month"></label>
+<h2>Broker-style P&amp;L Reports</h2>
+<p class="muted">Week and month selections show date-wise results. Year selection shows month-wise results.</p>
+<div class="risk-controls report-selectors">
+<label>Select week (choose any date)<input id="weekPicker" type="date"></label>
+<label>Select month<input id="monthPicker" type="month"></label>
+<label>Select year<input id="yearPicker" type="number" min="2000" max="2100" step="1"></label>
 </div>
 <div class="report-grid">
-<div class="metric"><label id="selectedWeekLabel">SELECTED WEEK P&amp;L</label><strong id="selectedWeekPnl">₹0.00</strong><small id="selectedWeekRange" class="muted"></small><small id="selectedWeekTrades" class="muted"></small><small id="selectedWeekResult" class="muted"></small></div>
-<div class="metric"><label id="selectedMonthLabel">SELECTED MONTH P&amp;L</label><strong id="selectedMonthPnl">₹0.00</strong><small id="selectedMonthRange" class="muted"></small><small id="selectedMonthTrades" class="muted"></small><small id="selectedMonthResult" class="muted"></small></div>
+<div class="metric"><label>SELECTED WEEK NET P&amp;L</label><strong id="selectedWeekPnl">₹0.00</strong><small id="selectedWeekRange" class="muted"></small><small id="selectedWeekTrades" class="muted"></small><small id="selectedWeekResult" class="muted"></small></div>
+<div class="metric"><label>SELECTED MONTH NET P&amp;L</label><strong id="selectedMonthPnl">₹0.00</strong><small id="selectedMonthRange" class="muted"></small><small id="selectedMonthTrades" class="muted"></small><small id="selectedMonthResult" class="muted"></small></div>
 </div>
+<h2>Selected Week — Date-wise P&amp;L</h2>
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Date</th><th>Trades</th><th>Net P&amp;L</th><th>Result</th></tr></thead><tbody id="weekReportRows"></tbody></table></div>
+<h2>Selected Month — Date-wise P&amp;L</h2>
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Date</th><th>Trades</th><th>Net P&amp;L</th><th>Result</th></tr></thead><tbody id="monthReportRows"></tbody></table></div>
+<h2>Selected Year — Month-wise P&amp;L</h2>
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Month</th><th>Trades</th><th>Net P&amp;L</th><th>Result</th></tr></thead><tbody id="yearReportRows"></tbody></table></div>
 </section>
 <h2>Daily P&amp;L — Last 7 Days</h2>
 <div class="table-wrap"><table class="report-table"><thead><tr><th>Date</th><th>Trades</th><th>Net P&amp;L</th><th>Day result</th></tr></thead><tbody id="dailyReportRows"><tr><td colspan="4">No trades yet.</td></tr></tbody></table></div>
@@ -180,7 +187,7 @@ function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"'}
 $("exportBtn").onclick=()=>{const csv=[columns.join(","),...trades.map(t=>columns.map(c=>csvCell(t[c])).join(","))].join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));a.download="DK_Trading_Journal.csv";a.click();URL.revokeObjectURL(a.href)};
 function parseCSV(text){const rows=[];let row=[],v="",quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){v+='"';i++}else if(c==='"')quoted=false;else v+=c}else if(c==='"')quoted=true;else if(c===","){row.push(v);v=""}else if(c==="\n"){row.push(v.replace(/\r$/,""));rows.push(row);row=[];v=""}else v+=c}if(v.length||row.length){row.push(v);rows.push(row)}return rows}
 $("importFile").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{const rows=parseCSV(await file.text());const heads=rows.shift().map(x=>x.trim().toLowerCase());const records=rows.filter(r=>r.length>1).map(r=>Object.fromEntries(heads.map((h,i)=>[h,r[i]??""]))).map(x=>({user_id:user.id,trade_date:x.trade_date||x.date,market:x.market||"Other",symbol:String(x.symbol||"").toUpperCase(),side:/short|sell/i.test(x.side)?"Short":"Long",entry_price:Number(x.entry_price||x.entry),exit_price:Number(x.exit_price||x.exit),quantity:Number(x.quantity||x.qty),fees:Number(x.fees||0),notes:x.notes||""}));if(!records.length||records.some(x=>!x.trade_date||!x.symbol||!Number.isFinite(x.entry_price)||!Number.isFinite(x.exit_price)||!Number.isFinite(x.quantity))){setStatus("tradeStatus","CSV needs columns: trade_date, market, symbol, side, entry_price, exit_price, quantity, fees, notes.");return}const {error}=await db.from("trading_journal_trades").insert(records);if(error){setStatus("tradeStatus",error.message);return}setStatus("tradeStatus",records.length+" trade(s) imported.");await loadTrades()}catch(err){setStatus("tradeStatus","Could not read CSV: "+err.message)}finally{e.target.value=""}});
-toggleFoFields();updatePnlPreview();loadRiskSettings();$("weekPicker").value=dateKey(new Date());$("monthPicker").value=dateKey(new Date()).slice(0,7);$("yearPicker").value=new Date().getFullYear();const loginButton=$("loginForm").querySelector('button[type="submit"]');loginButton.disabled=true;db.auth.onAuthStateChange((event,session)=>{if(session?.user){showSession(session)}else if(event==="SIGNED_OUT"){showSession(null)}});db.auth.getSession().then(({data,error})=>{authReady=true;loginButton.disabled=false;if(error){setStatus("authStatus","Session check failed: "+error.message);showSession(null);return}if(data.session)showSession(data.session)}).catch(error=>{authReady=true;loginButton.disabled=false;setStatus("authStatus","Session check failed: "+(error?.message||"Unknown error"));showSession(null)});
+toggleFoFields();updatePnlPreview();loadRiskSettings();$("weekPicker").value=dateKey(new Date());$("monthPicker").value=dateKey(new Date()).slice(0,7);$("yearPicker").value=new Date().getFullYear();$("yearPicker").value=new Date().getFullYear();const loginButton=$("loginForm").querySelector('button[type="submit"]');loginButton.disabled=true;db.auth.onAuthStateChange((event,session)=>{if(session?.user){showSession(session)}else if(event==="SIGNED_OUT"){showSession(null)}});db.auth.getSession().then(({data,error})=>{authReady=true;loginButton.disabled=false;if(error){setStatus("authStatus","Session check failed: "+error.message);showSession(null);return}if(data.session)showSession(data.session)}).catch(error=>{authReady=true;loginButton.disabled=false;setStatus("authStatus","Session check failed: "+(error?.message||"Unknown error"));showSession(null)});
 </script>
 </body>
 </html>
