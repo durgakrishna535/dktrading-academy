@@ -84,6 +84,12 @@ td{border-bottom-color:#263f59}
 
 /* Equity curve, monthly P&L calendar and advanced stats */
 .analytics-panel{margin:16px 0}.analytics-panel h2{margin-bottom:8px}.analytics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.analytics-grid .metric{padding:13px}.analytics-grid .metric strong{font-size:clamp(17px,2vw,23px)}.equity-chart{width:100%;height:auto;min-height:190px;background:#081729;border:1px solid #294766;border-radius:10px}.equity-chart text{fill:#9aadc2;font-size:11px}.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}.calendar-head input{width:auto;margin:0}.pnl-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar-cell{min-width:0;min-height:68px;padding:8px 5px;border:1px solid #294766;border-radius:8px;background:#0b1a2b;text-align:center}.calendar-cell.dayname{min-height:0;border:0;background:transparent;color:#9aadc2;font-size:11px;font-weight:700}.calendar-cell .day{font-size:12px;color:#c5d5e5}.calendar-cell .day-pnl{display:block;margin-top:7px;font-size:11px;font-weight:700;overflow-wrap:anywhere}.calendar-cell.profit-day{border-color:#247c5b;background:#102c27}.calendar-cell.loss-day{border-color:#8b3b4a;background:#321b27}.calendar-cell.no-trade{opacity:.62}.stat-caption{font-size:11px;color:#9aadc2;margin-top:4px}@media(max-width:850px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.calendar-cell{min-height:58px;padding:6px 2px}.calendar-cell .day-pnl{font-size:10px}.pnl-calendar{gap:4px}}
+
+/* Authorized academy admin journal overview */
+.admin-journal-panel{margin:16px 0;border-color:#8b7135;background:linear-gradient(145deg,#292315,#10243a)}
+.admin-journal-panel h2{color:#f0bd62}
+.admin-journal-panel .table-wrap{margin-top:12px}
+.admin-journal-panel table{min-width:620px}
 </style>
 </head>
 <body>
@@ -95,6 +101,12 @@ td{border-bottom-color:#263f59}
 </section>
 <section id="appView" class="hidden">
 <div class="topline"><div><h1>Trading Dashboard</h1><div class="muted" id="userLabel"></div></div><div class="toolbar"><button class="secondary" id="exportBtn">Export CSV</button><label class="btn secondary" for="importFile">Import CSV</label><input class="hidden" id="importFile" type="file" accept=".csv,text/csv"><button class="secondary" id="logoutBtn">Logout</button></div></div>
+<section id="journalAdminPanel" class="panel admin-journal-panel hidden">
+<h2>DK Academy — Student Journal Overview</h2>
+<p class="muted">Authorized admin view. Summary only: students' individual trade records and notes remain private.</p>
+<div class="toolbar"><button type="button" class="secondary" id="loadAdminJournalBtn">Load Student Overview</button><span id="adminJournalStatus" class="status"></span></div>
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Email</th><th>Trades</th><th>Wins</th><th>Net P&amp;L</th><th>Last Trade</th></tr></thead><tbody id="adminJournalRows"><tr><td colspan="6">Click Load Student Overview.</td></tr></tbody></table></div>
+</section>
 <div class="grid">
 <div class="metric"><label>NET P&amp;L</label><strong id="netPnl">₹0.00</strong></div>
 <div class="metric"><label>WIN RATE</label><strong id="winRate">0%</strong></div>
@@ -186,7 +198,39 @@ function pnl(t){const qty=t.market==="Indian F&O"?Number(t.lots||1)*Number(t.lot
 function plannedRR(t){const risk=Math.abs(Number(t.entry_price)-Number(t.stop_loss)),reward=Math.abs(Number(t.target_price)-Number(t.entry_price));return risk>0&&Number.isFinite(reward/risk)?reward/risk:null}
 function renderStrategyPerformance(){const groups={};trades.forEach(t=>{const name=t.strategy_name||"Unassigned";if(!groups[name])groups[name]={count:0,wins:0,net:0,rr:0,rrCount:0};const g=groups[name],p=pnl(t);g.count++;if(p>0)g.wins++;g.net+=p;const rr=plannedRR(t);if(rr!==null){g.rr+=rr;g.rrCount++}});const entries=Object.entries(groups).sort((a,b)=>b[1].net-a[1].net);$("strategyRows").innerHTML=entries.length?entries.map(([name,g])=>{const cls=g.net>0?"profit":g.net<0?"loss":"";return "<tr><td>"+escapeHtml(name)+"</td><td>"+g.count+"</td><td>"+g.wins+"</td><td>"+(g.count?((g.wins/g.count)*100).toFixed(1):"0.0")+"%</td><td class=\""+cls+"\">"+(g.net>0?"+":"")+money(g.net)+"</td><td>"+(g.rrCount?(g.rr/g.rrCount).toFixed(2)+"R":"—")+"</td></tr>"}).join(""):"<tr><td colspan=\"6\">No strategy data yet.</td></tr>";const best=entries.filter(([n,g])=>n!=="Unassigned").sort((a,b)=>b[1].net-a[1].net)[0];$("bestStrategy").textContent=best?"Best by net P&L: "+best[0]+" · "+money(best[1].net)+" · "+best[1].count+" trade(s), "+(best[1].wins/best[1].count*100).toFixed(1)+"% win rate.":"Add trades with a strategy to identify your best performer."; $("bestStrategy").classList.toggle("safe",!best||best[1].net>=0)}
 function setStatus(id,msg){$(id).textContent=msg} function updatePnlPreview(){const isFo=$("market").value==="Indian F&O";const qty=isFo?Number($("lots").value||0)*Number($("lotSize").value||0):Number($("quantity").value||0);const entry=Number($("entry").value||0),exit=Number($("exit").value||0),fees=Number($("fees").value||0);const gross=(exit-entry)*qty*($("side").value==="Short"?-1:1);$("pnlPreview").value=money(gross-fees)} function toggleFoFields(){const on=$("market").value==="Indian F&O";$("foFields").classList.toggle("hidden",!on);$("quantity").required=!on;$("quantityLabel").classList.toggle("hidden",on);$("optionType").disabled=$("instrumentType").value==="Futures";$("strikePrice").disabled=$("instrumentType").value==="Futures"} $("market").addEventListener("change",()=>{toggleFoFields();updatePnlPreview()});$("instrumentType").addEventListener("change",()=>{toggleFoFields();updatePnlPreview()});["side","entry","exit","quantity","fees","lots","lotSize"].forEach(id=>$(id).addEventListener("input",updatePnlPreview));["side"].forEach(id=>$(id).addEventListener("change",updatePnlPreview));
-function showSession(session){user=session?.user||null;$("authView").classList.toggle("hidden",!!user);$("appView").classList.toggle("hidden",!user);if(user){$("userLabel").textContent=user.email||"";loadTrades()}}
+
+async function checkJournalAdmin(){
+ const panel=$("journalAdminPanel");
+ panel.classList.add("hidden");
+ $("adminJournalRows").innerHTML='<tr><td colspan="6">Click Load Student Overview.</td></tr>';
+ $("adminJournalStatus").textContent="";
+ if(!user)return;
+ try{
+  const {data,error}=await db.from("academy_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+  if(!error&&data)panel.classList.remove("hidden");
+ }catch(e){/* Non-admin users keep the admin panel hidden. */}
+}
+async function loadJournalAdminOverview(){
+ const button=$("loadAdminJournalBtn");
+ button.disabled=true;
+ $("adminJournalStatus").textContent="Loading secure summary...";
+ try{
+  const {data,error}=await db.rpc("get_dk_journal_admin_overview");
+  if(error)throw error;
+  const rows=Array.isArray(data)?data:[];
+  $("adminJournalRows").innerHTML=rows.length?rows.map(row=>{
+   const pnlValue=Number(row.net_pnl||0),cls=pnlValue>0?"profit":pnlValue<0?"loss":"";
+   return '<tr><td>'+escapeHtml(row.student_name||"Student")+'</td><td>'+escapeHtml(row.student_email||"")+'</td><td>'+Number(row.total_trades||0)+'</td><td>'+Number(row.winning_trades||0)+'</td><td class="'+cls+'">'+(pnlValue>0?"+":"")+money(pnlValue)+'</td><td>'+escapeHtml(row.last_trade_date||"—")+'</td></tr>';
+  }).join(""):'<tr><td colspan="6">No students have recorded journal trades yet.</td></tr>';
+  $("adminJournalStatus").textContent=rows.length+" student(s) with journal activity.";
+ }catch(error){
+  $("adminJournalRows").innerHTML='<tr><td colspan="6">Unable to load overview: '+escapeHtml(error.message||"Unknown error")+'</td></tr>';
+  $("adminJournalStatus").textContent="Run the new admin overview SQL migration in Supabase.";
+ }finally{button.disabled=false}
+}
+$("loadAdminJournalBtn").addEventListener("click",loadJournalAdminOverview);
+
+function showSession(session){user=session?.user||null;$("authView").classList.toggle("hidden",!!user);$("appView").classList.toggle("hidden",!user);if(user){$("userLabel").textContent=user.email||"";loadTrades();checkJournalAdmin()}else{$("journalAdminPanel").classList.add("hidden")}}
 async function loadTrades(){setStatus("listStatus","Loading...");const {data,error}=await db.from("trading_journal_trades").select("*").eq("user_id",user.id).order("trade_date",{ascending:false}).order("created_at",{ascending:false});if(error){setStatus("listStatus","Could not load trades: "+error.message+" — check that the SQL setup was completed and the Supabase project is active.");return}trades=data||[];render()}
 
 const riskDefaults={loss:1000,target:1500,maxTrades:3};
