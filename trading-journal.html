@@ -90,6 +90,7 @@ td{border-bottom-color:#263f59}
 .admin-journal-panel h2{color:#f0bd62}
 .admin-journal-panel .table-wrap{margin-top:12px}
 .admin-journal-panel table{min-width:620px}
+.stage3-admin-panel{margin-top:14px}.stage3-admin-panel .toolbar label{min-width:170px}.admin-journal-panel small{color:#9aadc2}
 </style>
 </head>
 <body>
@@ -106,6 +107,17 @@ td{border-bottom-color:#263f59}
 <p class="muted">Authorized admin view. Summary only: students' individual trade records and notes remain private.</p>
 <div class="toolbar"><button type="button" class="secondary" id="loadAdminJournalBtn">Load Student Overview</button><span id="adminJournalStatus" class="status"></span></div>
 <div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Email</th><th>Trades</th><th>Wins</th><th>Net P&amp;L</th><th>Last Trade</th></tr></thead><tbody id="adminJournalRows"><tr><td colspan="6">Click Load Student Overview.</td></tr></tbody></table></div>
+</section>
+<section id="stage3AdminPanel" class="panel admin-journal-panel hidden">
+<h2>Stage 3 — Student Performance &amp; Risk Monitoring</h2>
+<p class="muted">Monthly summary only. No individual trade records, notes, or student risk settings are exposed.</p>
+<div class="toolbar"><label>Report month<input id="stage3Month" type="month"></label><button type="button" class="secondary" id="loadStage3Btn">Refresh Stage 3 Report</button><span id="stage3Status" class="status"></span></div>
+<h2>Monthly Student Performance</h2>
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Trades</th><th>Wins</th><th>Win Rate</th><th>Net P&amp;L</th><th>Last Trade</th></tr></thead><tbody id="stage3StudentRows"><tr><td colspan="6">Select a month and refresh.</td></tr></tbody></table></div>
+<h2>Risk &amp; Overtrading Alerts</h2>
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Date</th><th>Trades</th><th>Daily P&amp;L</th><th>Alert</th></tr></thead><tbody id="stage3RiskRows"><tr><td colspan="5">No report loaded.</td></tr></tbody></table></div>
+<h2>Student Strategy Performance</h2>
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Strategy</th><th>Trades</th><th>Wins</th><th>Win Rate</th><th>Net P&amp;L</th></tr></thead><tbody id="stage3StrategyRows"><tr><td colspan="6">No report loaded.</td></tr></tbody></table></div>
 </section>
 <div class="grid">
 <div class="metric"><label>NET P&amp;L</label><strong id="netPnl">₹0.00</strong></div>
@@ -207,7 +219,7 @@ async function checkJournalAdmin(){
  if(!user)return;
  try{
   const {data,error}=await db.from("academy_admins").select("user_id").eq("user_id",user.id).maybeSingle();
-  if(!error&&data)panel.classList.remove("hidden");
+  if(!error&&data){panel.classList.remove("hidden");$("stage3AdminPanel").classList.remove("hidden");}
  }catch(e){/* Non-admin users keep the admin panel hidden. */}
 }
 async function loadJournalAdminOverview(){
@@ -229,13 +241,45 @@ async function loadJournalAdminOverview(){
  }finally{button.disabled=false}
 }
 $("loadAdminJournalBtn").addEventListener("click",loadJournalAdminOverview);
+function stage3Money(value){const n=Number(value||0);return (n>0?"+":"")+money(n)}
+async function loadStage3AdminReport(){
+ const button=$("loadStage3Btn");button.disabled=true;$("stage3Status").textContent="Loading monthly performance and risk report...";
+ try{
+  const month=$("stage3Month").value||new Date().toISOString().slice(0,7);
+  const {data,error}=await db.rpc("get_dk_journal_stage3_report",{p_month:month+"-01"});
+  if(error)throw error;
+  const report=data||{},students=Array.isArray(report.students)?report.students:[],risks=Array.isArray(report.risk_alerts)?report.risk_alerts:[],strategies=Array.isArray(report.strategies)?report.strategies:[];
+  $("stage3StudentRows").innerHTML=students.length?students.map(s=>'<tr><td>'+escapeHtml(s.student_name||"Student")+'<br><small>'+escapeHtml(s.student_email||"")+'</small></td><td>'+Number(s.total_trades||0)+'</td><td>'+Number(s.winning_trades||0)+'</td><td>'+Number(s.win_rate||0).toFixed(1)+'%</td><td class="'+(Number(s.net_pnl)>0?"profit":Number(s.net_pnl)<0?"loss":"")+'">'+stage3Money(s.net_pnl)+'</td><td>'+escapeHtml(s.last_trade_date||"—")+'</td></tr>').join(""):'<tr><td colspan="6">No student trades in this month.</td></tr>';
+  $("stage3RiskRows").innerHTML=risks.length?risks.map(r=>'<tr><td>'+escapeHtml(r.student_name||"Student")+'</td><td>'+escapeHtml(r.trade_date||"")+'</td><td>'+Number(r.trade_count||0)+'</td><td class="'+(Number(r.daily_pnl)<0?"loss":Number(r.daily_pnl)>0?"profit":"")+'">'+stage3Money(r.daily_pnl)+'</td><td>'+escapeHtml((r.alerts||[]).join(" · "))+'</td></tr>').join(""):'<tr><td colspan="5">No daily loss, profit-lock, or overtrading alerts for this month.</td></tr>';
+  $("stage3StrategyRows").innerHTML=strategies.length?strategies.map(s=>'<tr><td>'+escapeHtml(s.student_name||"Student")+'</td><td>'+escapeHtml(s.strategy_name||"Unassigned")+'</td><td>'+Number(s.total_trades||0)+'</td><td>'+Number(s.winning_trades||0)+'</td><td>'+Number(s.win_rate||0).toFixed(1)+'%</td><td class="'+(Number(s.net_pnl)>0?"profit":Number(s.net_pnl)<0?"loss":"")+'">'+stage3Money(s.net_pnl)+'</td></tr>').join(""):'<tr><td colspan="6">No strategy data for this month.</td></tr>';
+  $("stage3Status").textContent=students.length+" students · "+risks.length+" risk alert day(s) · "+strategies.length+" student/strategy rows.";
+ }catch(error){
+  $("stage3Status").textContent="Unable to load Stage 3 report: "+(error.message||"Unknown error")+". Run the Stage 3 SQL migration.";
+ }finally{button.disabled=false}
+}
+$("loadStage3Btn").addEventListener("click",loadStage3AdminReport);
+$("stage3Month").value=new Date().toISOString().slice(0,7);
 
-function showSession(session){user=session?.user||null;$("authView").classList.toggle("hidden",!!user);$("appView").classList.toggle("hidden",!user);if(user){$("userLabel").textContent=user.email||"";loadTrades();checkJournalAdmin()}else{$("journalAdminPanel").classList.add("hidden")}}
+async function loadUserRiskSettings(){
+ if(!user)return;
+ try{
+  const {data,error}=await db.from("trading_journal_risk_settings").select("daily_loss_limit,daily_profit_target,max_trades_per_day").eq("user_id",user.id).maybeSingle();
+  if(error)throw error;
+  if(data){
+   $("dailyLossLimit").value=data.daily_loss_limit;
+   $("dailyProfitTarget").value=data.daily_profit_target;
+   $("dailyTradeLimit").value=data.max_trades_per_day;
+   localStorage.setItem("dkJournalRiskSettings",JSON.stringify({loss:Number(data.daily_loss_limit),target:Number(data.daily_profit_target),maxTrades:Number(data.max_trades_per_day)}));
+  }
+  updateReportsAndRisk();
+ }catch(error){setStatus("riskSettingsStatus","Using device-saved limits; cloud sync unavailable: "+(error.message||""))}
+}
+function showSession(session){user=session?.user||null;$("authView").classList.toggle("hidden",!!user);$("appView").classList.toggle("hidden",!user);if(user){$("userLabel").textContent=user.email||"";loadTrades();checkJournalAdmin();loadUserRiskSettings()}else{$("journalAdminPanel").classList.add("hidden");$("stage3AdminPanel").classList.add("hidden")}}
 async function loadTrades(){setStatus("listStatus","Loading...");const {data,error}=await db.from("trading_journal_trades").select("*").eq("user_id",user.id).order("trade_date",{ascending:false}).order("created_at",{ascending:false});if(error){setStatus("listStatus","Could not load trades: "+error.message+" — check that the SQL setup was completed and the Supabase project is active.");return}trades=data||[];render()}
 
 const riskDefaults={loss:1000,target:1500,maxTrades:3};
 function loadRiskSettings(){try{const s=JSON.parse(localStorage.getItem("dkJournalRiskSettings")||"{}");$("dailyLossLimit").value=s.loss??riskDefaults.loss;$("dailyProfitTarget").value=s.target??riskDefaults.target;$("dailyTradeLimit").value=s.maxTrades??riskDefaults.maxTrades}catch(e){}}
-function saveRiskSettings(){const s={loss:Math.max(0,Number($("dailyLossLimit").value||0)),target:Math.max(0,Number($("dailyProfitTarget").value||0)),maxTrades:Math.max(1,Math.floor(Number($("dailyTradeLimit").value||3)))};localStorage.setItem("dkJournalRiskSettings",JSON.stringify(s));$("dailyLossLimit").value=s.loss;$("dailyProfitTarget").value=s.target;$("dailyTradeLimit").value=s.maxTrades;setStatus("riskSettingsStatus","Daily limits saved on this device.");updateReportsAndRisk()}
+async function saveRiskSettings(){const s={loss:Math.max(0,Number($("dailyLossLimit").value||0)),target:Math.max(0,Number($("dailyProfitTarget").value||0)),maxTrades:Math.max(1,Math.floor(Number($("dailyTradeLimit").value||3)))};localStorage.setItem("dkJournalRiskSettings",JSON.stringify(s));$("dailyLossLimit").value=s.loss;$("dailyProfitTarget").value=s.target;$("dailyTradeLimit").value=s.maxTrades;updateReportsAndRisk();if(!user){setStatus("riskSettingsStatus","Limits saved on this device. Sign in to sync them to your account.");return}setStatus("riskSettingsStatus","Saving limits securely...");const {error}=await db.from("trading_journal_risk_settings").upsert({user_id:user.id,daily_loss_limit:s.loss,daily_profit_target:s.target,max_trades_per_day:s.maxTrades,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error){setStatus("riskSettingsStatus","Device save complete; cloud sync failed: "+error.message);return}setStatus("riskSettingsStatus","Daily limits saved to your account and synced for admin monitoring.")}
 function dayKey(d){return String(d||"").slice(0,10)}
 function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function reportResult(total,count){return !count?"No trades":total>0?"Profit":total<0?"Loss":"Break-even"}
