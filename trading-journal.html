@@ -52,6 +52,19 @@ td{border-bottom-color:#263f59}
 .report-table th{background:#102a41}
 .status{color:#f0bd62}
 @media(max-width:700px){.panel,.metric{box-shadow:0 5px 14px #0006}}
+
+/* Compact broker-style P&L report layout */
+.report-section{padding:14px}
+.report-section .report-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 14px}
+.report-section .report-grid .metric{padding:12px 14px}
+.report-section .report-grid .metric label{font-size:10px;margin-bottom:5px;letter-spacing:.35px}
+.report-section .report-grid .metric strong{font-size:clamp(16px,1.8vw,20px);line-height:1.2}
+.report-section .report-grid .metric small{display:block;font-size:11px;margin-top:3px}
+.report-section h2{font-size:15px;margin:14px 0 9px}
+.report-section .report-table{min-width:360px;font-size:12px}
+.report-section .report-table th,.report-section .report-table td{padding:7px 8px}
+@media(max-width:520px){.report-section{padding:11px}.report-section .report-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.report-section .report-grid .metric{padding:10px}.report-section .report-grid .metric strong{font-size:15px}.report-section .report-table{min-width:330px}}
+
 </style>
 </head>
 <body>
