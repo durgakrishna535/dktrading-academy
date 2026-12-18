@@ -57,8 +57,8 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:11px}.fo-fields{grid-column:
 <label>Select a month<input id="monthPicker" type="month"></label>
 </div>
 <div class="report-grid">
-<div class="metric"><label id="selectedWeekLabel">SELECTED WEEK P&amp;L</label><strong id="selectedWeekPnl">₹0.00</strong><small id="selectedWeekRange" class="muted"></small><small id="selectedWeekTrades" class="muted"></small></div>
-<div class="metric"><label id="selectedMonthLabel">SELECTED MONTH P&amp;L</label><strong id="selectedMonthPnl">₹0.00</strong><small id="selectedMonthRange" class="muted"></small><small id="selectedMonthTrades" class="muted"></small></div>
+<div class="metric"><label id="selectedWeekLabel">SELECTED WEEK P&amp;L</label><strong id="selectedWeekPnl">₹0.00</strong><small id="selectedWeekRange" class="muted"></small><small id="selectedWeekTrades" class="muted"></small><small id="selectedWeekResult" class="muted"></small></div>
+<div class="metric"><label id="selectedMonthLabel">SELECTED MONTH P&amp;L</label><strong id="selectedMonthPnl">₹0.00</strong><small id="selectedMonthRange" class="muted"></small><small id="selectedMonthTrades" class="muted"></small><small id="selectedMonthResult" class="muted"></small></div>
 </div>
 </section>
 <h2>Daily P&amp;L — Last 7 Days</h2>
@@ -123,12 +123,12 @@ function updateCalendarReports(){
   const end=new Date(start);end.setDate(end.getDate()+6);
   const a=dateKey(start),b=dateKey(end),items=trades.filter(t=>dayKey(t.trade_date)>=a&&dayKey(t.trade_date)<=b),total=items.reduce((s,t)=>s+pnl(t),0);
   $("selectedWeekPnl").textContent=money(total);$("selectedWeekPnl").classList.toggle("loss",total<0);
-  $("selectedWeekLabel").textContent="SELECTED WEEK P&L";$("selectedWeekRange").textContent=a+" to "+b;$("selectedWeekTrades").textContent=items.length+" trade(s)";
+  $("selectedWeekLabel").textContent="SELECTED WEEK P&L";$("selectedWeekRange").textContent=a+" to "+b;$("selectedWeekTrades").textContent=items.length+" trade(s)";$("selectedWeekResult").textContent=items.length?(total>0?"PROFIT WEEK":total<0?"LOSS WEEK":"BREAK-EVEN WEEK"):"NO TRADES";
  }
  if(monthInput){
   const [year,month]=monthInput.split("-").map(Number),a=monthInput+"-01",last=new Date(year,month,0),b=dateKey(last),items=trades.filter(t=>dayKey(t.trade_date)>=a&&dayKey(t.trade_date)<=b),total=items.reduce((s,t)=>s+pnl(t),0);
   $("selectedMonthPnl").textContent=money(total);$("selectedMonthPnl").classList.toggle("loss",total<0);
-  $("selectedMonthLabel").textContent="SELECTED MONTH P&L";$("selectedMonthRange").textContent=monthInput;$("selectedMonthTrades").textContent=items.length+" trade(s)";
+  $("selectedMonthLabel").textContent="SELECTED MONTH P&L";$("selectedMonthRange").textContent=monthInput;$("selectedMonthTrades").textContent=items.length+" trade(s)";$("selectedMonthResult").textContent=items.length?(total>0?"PROFIT MONTH":total<0?"LOSS MONTH":"BREAK-EVEN MONTH"):"NO TRADES";
  }
 }
 $("weekPicker").addEventListener("change",updateCalendarReports);
