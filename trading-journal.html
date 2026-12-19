@@ -444,7 +444,7 @@ async function loadUserRiskSettings(){
   updateReportsAndRisk();
  }catch(error){setStatus("riskSettingsStatus","Using device-saved limits; cloud sync unavailable: "+(error.message||""))}
 }
-function showSession(session){user=session?.user||null;$("authView").classList.toggle("hidden",!!user);$("appView").classList.toggle("hidden",!user);if(user){$("userLabel").textContent=user.email||"";loadTrades();checkJournalAdmin();loadUserRiskSettings();loadCapital()}else{$("journalAdminPanel").classList.add("hidden");$("stage3AdminPanel").classList.add("hidden")}}
+function showSession(session){user=session?.user||null;$("authView").classList.toggle("hidden",!!user);$("appView").classList.toggle("hidden",!user);if(user){$("userLabel").textContent=user.email||"";loadTrades();checkJournalAdmin();loadUserRiskSettings();loadCapital();loadJournalSubscriptionStatus()}else{$("journalAdminPanel").classList.add("hidden");$("stage3AdminPanel").classList.add("hidden")}}
 
 async function loadJournalSubscriptionStatus(){
  if(!user)return;
