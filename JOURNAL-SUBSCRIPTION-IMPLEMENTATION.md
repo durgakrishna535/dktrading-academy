@@ -1,27 +1,37 @@
-# DK Trading Journal subscriptions — implementation notes
+# DK Trading Journal subscriptions — staged implementation
 
-This is a staged, **not-yet-live** subscription implementation. It does not change the existing Academy checkout, student login, trade records, journal RLS, or Netlify site.
+This is a **prepared but not live** subscription implementation. Existing Academy checkout and login are unchanged. Journal subscription access enforcement defaults OFF, so existing users retain their current access until a deliberate, tested rollout.
 
 ## Files
 - `supabase-journal-subscriptions-migration.sql`: subscription schema and sample plan rows.
-- `supabase/functions/journal-create-subscription/index.ts`: authenticated server-side subscription creation.
-- `supabase/functions/journal-razorpay-webhook/index.ts`: signature-verified, idempotent webhook processor.
+- `supabase-journal-subscription-access-migration.sql`: entitlement RPC and restrictive RLS policies for trades, capital transactions and risk settings (when those tables exist); enforcement defaults OFF.
+- `supabase/functions/journal-create-subscription/index.ts`: authenticated server-side Razorpay subscription creation.
+- `supabase/functions/journal-razorpay-webhook/index.ts`: webhook signature verification and event processing.
+- `trading-journal.html`: subscription status and checkout UI foundation.
+- `JOURNAL-SUBSCRIPTION-IMPLEMENTATION.md`: this runbook.
 
-## Trial and billing model
-The server reads the selected plan from Supabase; the browser cannot set price, trial length, or Razorpay plan ID. It creates a Razorpay subscription with `start_at = now + 7 days`. The student must authorize the recurring mandate in Razorpay Checkout. Access should be granted only after a verified `subscription.authenticated` event changes the row to `trialing`. The first recurring charge is scheduled at the configured start time. Never promise a trial is active merely because the subscription creation API returned an ID.
+## Trial and billing
+The server reads price, interval, trial length and Razorpay plan ID from Supabase, not from the browser. It schedules Razorpay billing with `start_at = now + 7 days`; the student must authorize the recurring mandate in Razorpay Checkout. The UI callback does not grant access. Only a verified webhook can change subscription state.
+
+Quarterly is represented as a monthly Razorpay plan with interval 3. The current seeded prices (₹299 / ₹799 / ₹2,499) are placeholders and must be approved and matched to actual Razorpay plan IDs before use.
 
 ## Before deployment
-1. Confirm final plan prices and create matching Razorpay recurring plans. The SQL currently contains sample prices ₹299 / ₹799 / ₹2,499 only.
-2. Check the Razorpay account's Subscriptions feature and supported mandate methods.
-3. Apply the SQL migration in Supabase after reviewing it.
-4. Set Edge Function secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and `JOURNAL_ALLOWED_ORIGIN`.
-5. Deploy both functions. Configure Razorpay webhook URL to `/functions/v1/journal-razorpay-webhook` and subscribe to at least: `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.paused`, `subscription.resumed`, `subscription.cancelled`, `subscription.completed`, and `payment.failed`.
-6. Test with Razorpay test mode before enabling live mode.
+1. Confirm final plan prices and create matching Razorpay recurring plans.
+2. Check that Razorpay Subscriptions and the intended recurring mandate methods are enabled on the account.
+3. Review and apply `supabase-journal-subscriptions-migration.sql` in Supabase.
+4. Review and apply `supabase-journal-subscription-access-migration.sql`. The enforcement toggle remains OFF by default.
+5. Set Edge Function secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and `JOURNAL_ALLOWED_ORIGIN`.
+6. Deploy both Edge Functions. Configure the Razorpay webhook URL as `/functions/v1/journal-razorpay-webhook` and subscribe to: `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.paused`, `subscription.resumed`, `subscription.cancelled`, `subscription.completed`, and `payment.failed`.
+7. Test using Razorpay test mode: authorization, trial, first charge, renewal, failure, pause, cancellation, webhook retries and duplicate delivery.
+8. Only after all checks pass, deliberately enable enforcement in the config table. Never enable it before a verified trial and paid subscription have been tested.
 
-## Important implementation gate
-The current function is a backend foundation, not a complete production release. Before using it, review the Razorpay API payload and event semantics against the account's enabled subscription product, test webhook event payloads, and implement a safe checkout UI that invokes `journal-create-subscription` and opens Razorpay Checkout using the returned `subscription_id`. Do not grant journal access based on client-side callbacks. Add an entitlement check to every journal data operation (prefer a database RPC / server-controlled entitlement check) before restricting access; preserve trade data when access expires.
-
-The webhook stores the event before changing subscription state. Duplicate event IDs are ignored. Unknown events are acknowledged without state changes. Server-role credentials must never be included in frontend code or GitHub secrets files.
+## Security and rollout notes
+- Subscription/payment writes are server-side only. Never expose the service-role key or Razorpay Key Secret in browser code.
+- Students can read only their own subscription and payment-event rows.
+- The access RPC returns entitlement. Restrictive RLS policies are added for journal trade/capital/risk tables while preserving existing permissive owner/admin policies. With the config OFF, access is unchanged.
+- Preserve trade data when subscriptions expire; restrict access, do not delete data.
+- Webhook event semantics and Razorpay API payloads must be validated against the account's enabled product in test mode before production use.
+- Do not treat the current code as production-ready: verify the subscription create API response and webhook payloads end-to-end, review retry/idempotency behavior, test SQL against the live schema, and test the checkout UI on mobile and desktop.
 
 ## Current state
-No SQL has been run, no Edge Function has been deployed, no Razorpay dashboard settings have been changed, and no Netlify deployment has been triggered.
+GitHub source files and UI foundation are committed. **No Supabase SQL has been executed, no Edge Function has been deployed, no Razorpay dashboard settings or secrets have been changed, no subscription has been created, no access enforcement has been enabled, and no Netlify deployment has been triggered.**
