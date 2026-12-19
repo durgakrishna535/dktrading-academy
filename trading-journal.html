@@ -125,6 +125,34 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px #4bd5e81c}
 .calendar-cell:not(.dayname):hover{transform:translateY(-2px);filter:brightness(1.18)}
 @media(max-width:700px){.panel:hover,.metric:hover{transform:none}#tradePreview{align-items:flex-start}}
 
+
+/* Dashboard-wide semantic colours */
+#tradeRows td:nth-child(2),#tradeRows td:nth-child(3),
+#strategyRows td:first-child,#brokerRows td:first-child,
+#sessionRows td:first-child,#insightMarketRows td:first-child,
+#directionRows td:first-child{color:#59cde0;font-weight:700}
+#tradeRows td:nth-child(9),#strategyRows td:nth-child(5),
+#brokerRows td:nth-child(4),#brokerRows td:nth-child(5),
+#sessionRows td:nth-child(4),#directionRows td:nth-child(4),
+#insightMarketRows td:nth-child(5),#insightMarketRows td:nth-child(6),
+#insightMistakeRows td:nth-child(3),#dailyReportRows td:nth-child(3){font-weight:800}
+#tradeRows td:nth-child(9).profit,#strategyRows td:nth-child(5).profit,
+#brokerRows td:nth-child(4).profit,#brokerRows td:nth-child(5).profit,
+#sessionRows td:nth-child(4).profit,#directionRows td:nth-child(4).profit,
+#insightMarketRows td:nth-child(5).profit,#insightMarketRows td:nth-child(6).profit,
+#insightMistakeRows td:nth-child(3).profit,#dailyReportRows td:nth-child(3).profit{color:#25d695!important}
+#tradeRows td:nth-child(9).loss,#strategyRows td:nth-child(5).loss,
+#brokerRows td:nth-child(4).loss,#brokerRows td:nth-child(5).loss,
+#sessionRows td:nth-child(4).loss,#directionRows td:nth-child(4).loss,
+#insightMarketRows td:nth-child(5).loss,#insightMarketRows td:nth-child(6).loss,
+#insightMistakeRows td:nth-child(3).loss,#dailyReportRows td:nth-child(3).loss{color:#ff5b6e!important}
+#adminJournalRows td:nth-child(5),#stage3StudentRows td:nth-child(5),
+#stage3RiskRows td:nth-child(4),#stage3StrategyRows td:nth-child(6){font-weight:800}
+#adminJournalRows td:nth-child(5).profit,#stage3StudentRows td:nth-child(5).profit,
+#stage3RiskRows td:nth-child(4).profit,#stage3StrategyRows td:nth-child(6).profit{color:#25d695!important}
+#adminJournalRows td:nth-child(5).loss,#stage3StudentRows td:nth-child(5).loss,
+#stage3RiskRows td:nth-child(4).loss,#stage3StrategyRows td:nth-child(6).loss{color:#ff5b6e!important}
+
 /* Financial color coding */
 .broker-name,.strategy-name{color:#59cde0!important;font-weight:800}
 .amount-deposit,.amount-profit{color:#25d695!important;font-weight:800}
