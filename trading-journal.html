@@ -602,14 +602,14 @@ toggleFoFields();updatePnlPreview();$("tradeForm").addEventListener("input",upda
  addId(dailyHeading,"dailyPerformance");
  const labels=new Map([
   ["journalBrokerReports","Broker-style P&L Reports"],["journalStrategies","Strategy Performance"],
-  ["journalEquityCurve","Equity Curve"],["journalPnlCalendar","Monthly P&L Calendar"],
+  ["journalAnalytics","Equity Curve"],["journalPnlCalendar","Monthly P&L Calendar"],
   ["journalAdvancedStats","Advanced Statistics"],["journalMonthlyComparison","Monthly Comparison"],
   ["tradingInsightsPanel","Trading Insights"],["stage6Tools","Risk & Position Planning"],
   ["stage7Session","Session & Holding Analysis"],["stage8DeepAnalysis","Advanced Trade Analysis"],
   ["stage9Psychology","Trading Psychology"],["stage10Portfolio","Broker & Capital Ledger"],
   ["stage11Reports","Weekly Review & Reports"],["stage12Coach","Smart Trading Coach"]
  ]);
- const collapsed=new Set(["journalBrokerReports","journalStrategies","journalEquityCurve","journalPnlCalendar","journalAdvancedStats","journalMonthlyComparison","tradingInsightsPanel","stage6Tools","stage7Session","stage8DeepAnalysis","stage9Psychology","stage10Portfolio","stage11Reports","stage12Coach"]);
+ const collapsed=new Set(["journalBrokerReports","journalStrategies","journalAnalytics","journalPnlCalendar","journalAdvancedStats","journalMonthlyComparison","tradingInsightsPanel","stage6Tools","stage7Session","stage8DeepAnalysis","stage9Psychology","stage10Portfolio","stage11Reports","stage12Coach"]);
  function makeCollapsible(id){
   const el=sections[id]||document.getElementById(id);
   if(!el||el.dataset.collapseReady==="1")return;
