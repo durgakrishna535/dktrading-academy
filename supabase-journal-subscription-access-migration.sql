@@ -28,7 +28,10 @@ declare
   v_user uuid := auth.uid();
   v_enforced boolean := false;
   v_admin boolean := false;
-  v_sub record;
+  v_sub_status text := null;
+  v_trial_end timestamptz := null;
+  v_current_period_end timestamptz := null;
+  v_cancel_at_period_end boolean := false;
   v_allowed boolean := true;
 begin
   if v_user is null then
@@ -43,7 +46,7 @@ begin
   select exists(select 1 from public.academy_admins a where a.user_id = v_user) into v_admin;
 
   select s.status, s.trial_end, s.current_period_end, s.cancel_at_period_end
-    into v_sub
+    into v_sub_status, v_trial_end, v_current_period_end, v_cancel_at_period_end
   from public.journal_subscriptions s
   where s.user_id = v_user
     and s.status in ('trialing','active','authenticated','past_due','halted','paused')
@@ -56,8 +59,8 @@ begin
     v_allowed := true;
   else
     v_allowed := coalesce(
-      (v_sub.status in ('trialing','authenticated') and v_sub.trial_end is not null and v_sub.trial_end > now())
-      or (v_sub.status = 'active' and (v_sub.current_period_end is null or v_sub.current_period_end > now())),
+      (v_sub_status in ('trialing','authenticated') and v_trial_end is not null and v_trial_end > now())
+      or (v_sub_status = 'active' and (v_current_period_end is null or v_current_period_end > now())),
       false
     );
   end if;
@@ -67,10 +70,10 @@ begin
     'enforcement_enabled', v_enforced,
     'is_admin', v_admin,
     'has_access', v_allowed,
-    'status', coalesce(v_sub.status, case when v_admin then 'admin' when not v_enforced then 'grandfathered' else 'no_subscription' end),
-    'trial_end', v_sub.trial_end,
-    'current_period_end', v_sub.current_period_end,
-    'cancel_at_period_end', coalesce(v_sub.cancel_at_period_end, false)
+    'status', coalesce(v_sub_status, case when v_admin then 'admin' when not v_enforced then 'grandfathered' else 'no_subscription' end),
+    'trial_end', v_trial_end,
+    'current_period_end', v_current_period_end,
+    'cancel_at_period_end', coalesce(v_cancel_at_period_end, false)
   );
 end;
 $$;
