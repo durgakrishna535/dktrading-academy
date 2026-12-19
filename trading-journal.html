@@ -495,7 +495,7 @@ async function loadJournalSubscriptionStatus(){
   const {data,error}=await db.rpc("get_journal_subscription_access");
   if(error)throw error;
   const s=data||{};
-  status.textContent=s.status==="trialing"?"7-day trial active":s.status==="active"?"Subscription active":s.status==="admin"?"Admin access":s.enforcement_enabled?"Subscription required":"Access currently available";
+  status.textContent=(s.status==="trialing"||s.status==="authenticated")?"7-day trial active":s.status==="active"?"Subscription active":s.status==="admin"?"Admin access":s.enforcement_enabled?"Subscription required":"Access currently available";
   $("journalSubscriptionMessage").textContent=s.trial_end?"Trial ends: "+new Date(s.trial_end).toLocaleString():s.current_period_end?"Current period ends: "+new Date(s.current_period_end).toLocaleDateString():"";
  }catch(error){
   status.textContent="Subscription status unavailable";
