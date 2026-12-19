@@ -179,6 +179,13 @@ main{width:min(1440px,96%)}
 @media(max-width:700px){.journal-quick-nav{top:4px;margin-left:-2%;margin-right:-2%;border-radius:9px;padding:7px}.journal-quick-nav a{padding:8px 10px;font-size:11px}.journal-section-heading{align-items:flex-start}.journal-collapse-toggle{padding:7px 9px!important}}
 @media print{.journal-quick-nav,.journal-collapse-toggle{display:none!important}.journal-collapsible.is-collapsed>.journal-section-content{display:block!important}}
 
+
+/* Admin Student Performance: on-demand collapsible panel */
+.student-performance-panel{padding:12px 14px;border-color:#806a35;background:linear-gradient(145deg,#1b2634,#111d2b)}
+.student-performance-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:13px 15px;border:1px solid #806a35;border-radius:10px;background:linear-gradient(110deg,#292719,#10263a);color:#f0d28b}
+.student-performance-toggle strong{display:block;font-size:15px;color:#f3cb72}.student-performance-toggle small{display:block;margin-top:4px;color:#a9bfd5;font-size:11px;font-weight:500}
+.student-performance-chevron{font-size:23px;line-height:1;color:#f3cb72}.student-performance-content{padding:12px 2px 2px}.student-performance-content h2{margin-top:18px}
+.student-performance-toggle:focus-visible{outline:2px solid #4bd5e8;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -199,16 +206,18 @@ main{width:min(1440px,96%)}
 <div class="toolbar"><button type="button" class="secondary" id="loadAdminJournalBtn">Load Student Overview</button><span id="adminJournalStatus" class="status"></span></div>
 <div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Email</th><th>Trades</th><th>Wins</th><th>Net P&amp;L</th><th>Last Trade</th></tr></thead><tbody id="adminJournalRows"><tr><td colspan="6">Click Load Student Overview.</td></tr></tbody></table></div>
 </section>
-<section id="stage3AdminPanel" class="panel admin-journal-panel hidden">
-<h2>Stage 3 — Student Performance &amp; Risk Monitoring</h2>
+<section id="stage3AdminPanel" class="panel admin-journal-panel hidden student-performance-panel">
+<button type="button" class="student-performance-toggle" id="studentPerformanceToggle" aria-expanded="false" aria-controls="studentPerformanceContent"><span><strong>Student Performance</strong><small>Monthly results · Risk alerts · Strategy analysis</small></span><span class="student-performance-chevron" aria-hidden="true">＋</span></button>
+<div id="studentPerformanceContent" class="student-performance-content hidden">
 <p class="muted">Monthly summary only. No individual trade records, notes, or student risk settings are exposed.</p>
-<div class="toolbar"><label>Report month<input id="stage3Month" type="month"></label><button type="button" class="secondary" id="loadStage3Btn">Refresh Stage 3 Report</button><span id="stage3Status" class="status"></span></div>
+<div class="toolbar"><label>Report month<input id="stage3Month" type="month"></label><button type="button" class="secondary" id="loadStage3Btn">Refresh Student Performance</button><span id="stage3Status" class="status"></span></div>
 <h2>Monthly Student Performance</h2>
-<div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Trades</th><th>Wins</th><th>Win Rate</th><th>Net P&amp;L</th><th>Last Trade</th></tr></thead><tbody id="stage3StudentRows"><tr><td colspan="6">Select a month and refresh.</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Trades</th><th>Wins</th><th>Win Rate</th><th>Net P&amp;L</th><th>Last Trade</th></tr></thead><tbody id="stage3StudentRows"><tr><td colspan="6">Click Student Performance to load this report.</td></tr></tbody></table></div>
 <h2>Risk &amp; Overtrading Alerts</h2>
 <div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Date</th><th>Trades</th><th>Daily P&amp;L</th><th>Alert</th></tr></thead><tbody id="stage3RiskRows"><tr><td colspan="5">No report loaded.</td></tr></tbody></table></div>
 <h2>Student Strategy Performance</h2>
 <div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Strategy</th><th>Trades</th><th>Wins</th><th>Win Rate</th><th>Net P&amp;L</th></tr></thead><tbody id="stage3StrategyRows"><tr><td colspan="6">No report loaded.</td></tr></tbody></table></div>
+</div>
 </section>
 <div class="grid">
 <div class="metric"><label>NET P&amp;L</label><strong id="netPnl">₹0.00</strong></div>
@@ -377,6 +386,13 @@ async function loadStage3AdminReport(){
  }finally{button.disabled=false}
 }
 $("loadStage3Btn").addEventListener("click",loadStage3AdminReport);
+$("studentPerformanceToggle").addEventListener("click",async()=>{
+ const content=$("studentPerformanceContent"),button=$("studentPerformanceToggle"),opening=content.classList.contains("hidden");
+ content.classList.toggle("hidden",!opening);
+ button.setAttribute("aria-expanded",String(opening));
+ button.querySelector(".student-performance-chevron").textContent=opening?"－":"＋";
+ if(opening&&!content.dataset.loaded){await loadStage3AdminReport();content.dataset.loaded="true";}
+});
 $("stage3Month").value=new Date().toISOString().slice(0,7);
 
 async function loadUserRiskSettings(){
