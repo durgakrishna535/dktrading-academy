@@ -542,9 +542,13 @@ function updateTradingInsights(){
   ["insightBestDay","insightWorstDay"].forEach(id=>setText(id,"—"));
   ["insightBestDayValue","insightWorstDayValue"].forEach(id=>setText(id,"No data yet"));
  }
- const weekdayRows=Object.entries(weekdays).sort((a,b)=>b[1].pnl-a[1].pnl);
- if(weekdayRows.length){
-  const best=weekdayRows[0],worst=weekdayRows[weekdayRows.length-1];
+ const weekdayRows=Object.entries(weekdays).sort((a,b)=>a[1].pnl-b[1].pnl||a[0].localeCompare(b[0]));
+ if(weekdayRows.length===1){
+  const only=weekdayRows[0];
+  setText("insightBestWeekday",only[0]);setText("insightBestWeekdayValue",money(only[1].pnl)+" · "+only[1].count+" trade(s)");
+  setText("insightWorstWeekday","—");setText("insightWorstWeekdayValue","Only 1 weekday recorded; need another weekday to compare.");
+ }else if(weekdayRows.length>1){
+  const worst=weekdayRows[0],best=weekdayRows[weekdayRows.length-1];
   setText("insightBestWeekday",best[0]);setText("insightBestWeekdayValue",money(best[1].pnl)+" · "+best[1].count+" trade(s)");
   setText("insightWorstWeekday",worst[0]);setText("insightWorstWeekdayValue",money(worst[1].pnl)+" · "+worst[1].count+" trade(s)");
  }else{["insightBestWeekday","insightWorstWeekday"].forEach(id=>setText(id,"—"));["insightBestWeekdayValue","insightWorstWeekdayValue"].forEach(id=>setText(id,"No data yet"))}
