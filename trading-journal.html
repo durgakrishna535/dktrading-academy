@@ -229,6 +229,20 @@ main{width:min(1440px,96%)}
 <p class="muted">Authorized admin view. Summary only: students' individual trade records and notes remain private.</p>
 <div class="toolbar"><button type="button" class="secondary" id="loadAdminJournalBtn">Load Student Overview</button><span id="adminJournalStatus" class="status"></span></div>
 <div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Email</th><th>Trades</th><th>Wins</th><th>Net P&amp;L</th><th>Last Trade</th></tr></thead><tbody id="adminJournalRows"><tr><td colspan="6">Click Load Student Overview.</td></tr></tbody></table></div>
+<div class="journal-sub-admin">
+ <button type="button" class="student-performance-toggle" id="journalSubscriptionAdminToggle" aria-expanded="false" aria-controls="journalSubscriptionAdminContent"><span><strong>Subscription Management</strong><small>Trial · Active · Payment issues · Cancellation</small></span><span class="student-performance-chevron" aria-hidden="true">＋</span></button>
+ <div id="journalSubscriptionAdminContent" class="student-performance-content hidden">
+  <p class="muted">Admin-only subscription summary. No trade records or journal notes are displayed.</p>
+  <div class="report-grid" id="journalSubscriptionAdminCounts">
+   <div class="metric"><label>TRIALS</label><strong id="subAdminTrials">—</strong></div>
+   <div class="metric"><label>ACTIVE</label><strong id="subAdminActive">—</strong></div>
+   <div class="metric"><label>PAYMENT ISSUES</label><strong id="subAdminPastDue">—</strong></div>
+   <div class="metric"><label>TOTAL</label><strong id="subAdminTotal">—</strong></div>
+  </div>
+  <div class="toolbar"><button type="button" class="secondary" id="loadJournalSubscriptionAdminBtn">Refresh Subscriptions</button><span id="journalSubscriptionAdminStatus" class="status"></span></div>
+  <div class="table-wrap"><table class="report-table"><thead><tr><th>Student email</th><th>Plan</th><th>Price</th><th>Status</th><th>Trial ends</th><th>Period ends</th></tr></thead><tbody id="journalSubscriptionAdminRows"><tr><td colspan="6">Open Subscription Management and refresh.</td></tr></tbody></table></div>
+ </div>
+</div>
 </section>
 <section id="stage3AdminPanel" class="panel admin-journal-panel hidden student-performance-panel">
 <button type="button" class="student-performance-toggle" id="studentPerformanceToggle" aria-expanded="false" aria-controls="studentPerformanceContent"><span><strong>Student Performance</strong><small>Monthly results · Risk alerts · Strategy analysis</small></span><span class="student-performance-chevron" aria-hidden="true">＋</span></button>
@@ -385,6 +399,34 @@ async function checkJournalAdmin(){
   if(!error&&data){panel.classList.remove("hidden");$("stage3AdminPanel").classList.remove("hidden");}
  }catch(e){/* Non-admin users keep the admin panel hidden. */}
 }
+async function loadJournalSubscriptionAdminOverview(){
+ const button=$("loadJournalSubscriptionAdminBtn");
+ button.disabled=true;$("journalSubscriptionAdminStatus").textContent="Loading subscription summary...";
+ try{
+  const {data,error}=await db.rpc("get_dk_journal_subscription_admin_overview");
+  if(error)throw error;
+  const counts=data?.counts||{};
+  $("subAdminTrials").textContent=Number(counts.trialing||0);
+  $("subAdminActive").textContent=Number(counts.active||0);
+  $("subAdminPastDue").textContent=Number(counts.past_due||0);
+  $("subAdminTotal").textContent=Number(counts.total||0);
+  const rows=Array.isArray(data?.subscriptions)?data.subscriptions:[];
+  $("journalSubscriptionAdminRows").innerHTML=rows.length?rows.map(s=>'<tr><td>'+escapeHtml(s.email||"—")+'</td><td>'+escapeHtml(s.plan||"—")+'</td><td>'+money(Number(s.amount_paise||0)/100)+'</td><td>'+escapeHtml(s.status||"—")+'</td><td>'+escapeHtml(s.trial_end?new Date(s.trial_end).toLocaleDateString():"—")+'</td><td>'+escapeHtml(s.period_end?new Date(s.period_end).toLocaleDateString():"—")+'</td></tr>').join(""):'<tr><td colspan="6">No subscriptions found.</td></tr>';
+  $("journalSubscriptionAdminStatus").textContent=rows.length+" subscription record(s).";
+ }catch(error){
+  $("journalSubscriptionAdminRows").innerHTML='<tr><td colspan="6">Unable to load: '+escapeHtml(error.message||"Unknown error")+'</td></tr>';
+  $("journalSubscriptionAdminStatus").textContent="Apply the subscription access migration and confirm admin access.";
+ }finally{button.disabled=false}
+}
+$("journalSubscriptionAdminToggle").addEventListener("click",()=>{
+ const content=$("journalSubscriptionAdminContent"),button=$("journalSubscriptionAdminToggle");
+ const open=content.classList.contains("hidden");
+ content.classList.toggle("hidden",!open);button.setAttribute("aria-expanded",String(open));
+ button.querySelector(".student-performance-chevron").textContent=open?"－":"＋";
+ if(open)loadJournalSubscriptionAdminOverview();
+});
+$("loadJournalSubscriptionAdminBtn").addEventListener("click",loadJournalSubscriptionAdminOverview);
+
 async function loadJournalAdminOverview(){
  const button=$("loadAdminJournalBtn");
  button.disabled=true;
