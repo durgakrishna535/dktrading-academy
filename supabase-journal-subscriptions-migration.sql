@@ -25,14 +25,7 @@ values
   ('monthly', 'Monthly', 29900, 'monthly', 1, 7, 1),
   ('quarterly', 'Quarterly', 79900, 'monthly', 3, 7, 2),
   ('yearly', 'Yearly', 249900, 'yearly', 1, 7, 3)
-on conflict (plan_code) do update set
-  plan_name = excluded.plan_name,
-  amount_paise = excluded.amount_paise,
-  billing_period = excluded.billing_period,
-  billing_interval = excluded.billing_interval,
-  trial_days = excluded.trial_days,
-  display_order = excluded.display_order,
-  updated_at = now();
+on conflict (plan_code) do nothing; -- Never overwrite admin-approved prices/configuration on reruns.
 
 create table if not exists public.journal_subscriptions (
   id uuid primary key default gen_random_uuid(),
