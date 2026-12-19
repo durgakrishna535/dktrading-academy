@@ -82,6 +82,7 @@ grant execute on function public.get_journal_subscription_access() to authentica
 -- Enforce subscription entitlement at the database boundary while preserving existing
 -- permissive owner/admin policies. Since enforcement_enabled defaults false, rollout
 -- initially leaves all existing student access unchanged.
+drop policy if exists "Journal subscription entitlement required" on public.trading_journal_trades;
 create policy "Journal subscription entitlement required"
   on public.trading_journal_trades
   as restrictive
@@ -93,9 +94,11 @@ create policy "Journal subscription entitlement required"
 do $$
 begin
   if to_regclass('public.trading_journal_capital_transactions') is not null then
+    execute 'drop policy if exists "Journal subscription entitlement required" on public.trading_journal_capital_transactions';
     execute 'create policy "Journal subscription entitlement required" on public.trading_journal_capital_transactions as restrictive for all to authenticated using (coalesce((public.get_journal_subscription_access() ->> ''has_access'')::boolean, false)) with check (coalesce((public.get_journal_subscription_access() ->> ''has_access'')::boolean, false))';
   end if;
   if to_regclass('public.trading_journal_risk_settings') is not null then
+    execute 'drop policy if exists "Journal subscription entitlement required" on public.trading_journal_risk_settings';
     execute 'create policy "Journal subscription entitlement required" on public.trading_journal_risk_settings as restrictive for all to authenticated using (coalesce((public.get_journal_subscription_access() ->> ''has_access'')::boolean, false)) with check (coalesce((public.get_journal_subscription_access() ->> ''has_access'')::boolean, false))';
   end if;
 end $$;
