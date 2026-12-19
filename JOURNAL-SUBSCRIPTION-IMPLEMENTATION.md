@@ -13,12 +13,12 @@ This is a **prepared but not live** subscription implementation. Existing Academ
 ## Trial and billing
 The server reads price, interval, trial length and Razorpay plan ID from Supabase, not from the browser. It schedules Razorpay billing with `start_at = now + 7 days`; the student must authorize the recurring mandate in Razorpay Checkout. The UI callback does not grant access. Only a verified webhook can change subscription state.
 
-Quarterly is represented as a monthly Razorpay plan with interval 3. The current seeded prices (₹399 / ₹999 / ₹3,999) are placeholders and must be approved and matched to actual Razorpay plan IDs before use.
+Quarterly is represented as a monthly Razorpay plan with interval 3. The approved plan prices are ₹399 monthly, ₹999 quarterly and ₹3,999 yearly. They must be matched to actual Razorpay plan IDs before use.
 
 ## Before deployment
-1. Confirm final plan prices and create matching Razorpay recurring plans.
+1. Create matching Razorpay recurring plans using the approved prices: ₹399 monthly, ₹999 quarterly (every 3 months), ₹3,999 yearly.
 2. Check that Razorpay Subscriptions and the intended recurring mandate methods are enabled on the account.
-3. The seeded ₹399 / ₹999 / ₹3,999 values are placeholders; the migration will not overwrite an existing plan row on rerun. Review and apply `supabase-journal-subscriptions-migration.sql` in Supabase.
+3. The migration explicitly updates the three plan amounts to the approved ₹399 / ₹999 / ₹3,999 values, including existing seeded rows. Review and apply `supabase-journal-subscriptions-migration.sql` in Supabase.
 4. Review and apply `supabase-journal-subscription-access-migration.sql`. The enforcement toggle remains OFF by default.
 5. Set Edge Function secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and `JOURNAL_ALLOWED_ORIGIN`.
 6. Deploy both Edge Functions. Configure the Razorpay webhook URL as `/functions/v1/journal-razorpay-webhook` and subscribe to: `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.paused`, `subscription.resumed`, `subscription.cancelled`, `subscription.completed`, and `payment.failed`.
