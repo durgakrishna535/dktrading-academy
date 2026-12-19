@@ -13,12 +13,12 @@ This is a **prepared but not live** subscription implementation. Existing Academ
 ## Trial and billing
 The server reads price, interval, trial length and Razorpay plan ID from Supabase, not from the browser. It schedules Razorpay billing with `start_at = now + 7 days`; the student must authorize the recurring mandate in Razorpay Checkout. The UI callback does not grant access. Only a verified webhook can change subscription state.
 
-Quarterly is represented as a monthly Razorpay plan with interval 3. The current seeded prices (₹299 / ₹799 / ₹2,499) are placeholders and must be approved and matched to actual Razorpay plan IDs before use.
+Quarterly is represented as a monthly Razorpay plan with interval 3. The current seeded prices (₹399 / ₹999 / ₹3,999) are placeholders and must be approved and matched to actual Razorpay plan IDs before use.
 
 ## Before deployment
 1. Confirm final plan prices and create matching Razorpay recurring plans.
 2. Check that Razorpay Subscriptions and the intended recurring mandate methods are enabled on the account.
-3. Confirm final prices first. The seeded ₹299 / ₹799 / ₹2,499 values are placeholders; the migration will not overwrite an existing plan row on rerun. Review and apply `supabase-journal-subscriptions-migration.sql` in Supabase.
+3. The seeded ₹399 / ₹999 / ₹3,999 values are placeholders; the migration will not overwrite an existing plan row on rerun. Review and apply `supabase-journal-subscriptions-migration.sql` in Supabase.
 4. Review and apply `supabase-journal-subscription-access-migration.sql`. The enforcement toggle remains OFF by default.
 5. Set Edge Function secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and `JOURNAL_ALLOWED_ORIGIN`.
 6. Deploy both Edge Functions. Configure the Razorpay webhook URL as `/functions/v1/journal-razorpay-webhook` and subscribe to: `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.paused`, `subscription.resumed`, `subscription.cancelled`, `subscription.completed`, and `payment.failed`.
@@ -37,7 +37,7 @@ Quarterly is represented as a monthly Razorpay plan with interval 3. The current
 - The plan seed is non-destructive on reruns; it does not reset an administrator's configured price or Razorpay plan ID.
 - The entitlement RPC treats a verified `authenticated` mandate with a future seven-day trial end as trial access. The enforcement flag remains OFF by default.
 - The admin summary RPC checks membership in `academy_admins` server-side and returns subscription metadata only; it does not expose trades or journal notes.
-- The subscription panel labels sample prices as pending confirmation. Do not activate checkout until the final plan prices and matching Razorpay plan IDs have been confirmed.
+- The subscription panel labels approved prices as pending confirmation. Do not activate checkout until the final plan prices and matching Razorpay plan IDs have been confirmed.
 
 ## Current state
 GitHub source files and UI foundation are committed. **No Supabase SQL has been executed, no Edge Function has been deployed, no Razorpay dashboard settings or secrets have been changed, no subscription has been created, no access enforcement has been enabled, and no Netlify deployment has been triggered.**
