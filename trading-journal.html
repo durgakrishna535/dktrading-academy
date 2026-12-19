@@ -210,9 +210,9 @@ main{width:min(1440px,96%)}
  <div class="journal-plan-grid">
   <label>Choose plan
    <select id="journalPlanSelect">
-    <option value="monthly">Monthly · ₹299</option>
-    <option value="quarterly">Quarterly · ₹799</option>
-    <option value="yearly">Yearly · ₹2,499</option>
+    <option value="monthly">Monthly · ₹399</option>
+    <option value="quarterly">Quarterly · ₹999</option>
+    <option value="yearly">Yearly · ₹3,999</option>
    </select>
   </label>
   <div class="journal-trial-note">7-day free trial. The first recurring charge is scheduled after the trial, subject to your Razorpay mandate authorization. Review the amount and billing terms in checkout.</div>
@@ -532,7 +532,7 @@ $("journalSubscribeBtn").addEventListener("click",async()=>{
  }catch(error){message.textContent=error.message||"Unable to start subscription. Please try later."}
  finally{button.disabled=false}
 });
-$("journalPlanSelect").addEventListener("change",()=>{const names={monthly:"Monthly · ₹299",quarterly:"Quarterly · ₹799",yearly:"Yearly · ₹2,499"};$("journalSubscriptionMessage").textContent="Selected: "+names[$("journalPlanSelect").value]+". Sample pricing; final plan configuration pending."});
+$("journalPlanSelect").addEventListener("change",()=>{const names={monthly:"Monthly · ₹399",quarterly:"Quarterly · ₹999",yearly:"Yearly · ₹3,999"};$("journalSubscriptionMessage").textContent="Selected: "+names[$("journalPlanSelect").value]+". 7-day free trial; recurring subscription billing begins after the trial."});
 async function loadTrades(){setStatus("listStatus","Loading...");const {data,error}=await db.from("trading_journal_trades").select("*").eq("user_id",user.id).order("trade_date",{ascending:false}).order("created_at",{ascending:false});if(error){setStatus("listStatus","Could not load trades: "+error.message+" — check that the SQL setup was completed and the Supabase project is active.");return}trades=data||[];render();renderCapitalSummary()}
 
 const riskDefaults={loss:1000,target:1500,maxTrades:3};
