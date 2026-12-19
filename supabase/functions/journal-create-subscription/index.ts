@@ -59,7 +59,8 @@ Deno.serve(async (req) => {
     const trialDays = Number(plan.trial_days);
     if (!Number.isInteger(trialDays) || trialDays !== 7) return json({ error: "The configured trial period must be seven days" }, 409);
     const startAt = Math.floor(Date.now() / 1000) + trialDays * 86400;
-    const totalCount = plan.billing_period === "monthly" ? 120 : plan.billing_period === "quarterly" ? 40 : 10;
+    // Keep a finite recurring cycle count; all plan intervals are configured server-side.
+    const totalCount = 100;
     const receipt = crypto.randomUUID();
 
     const razorpayResponse = await fetch("https://api.razorpay.com/v1/subscriptions", {
