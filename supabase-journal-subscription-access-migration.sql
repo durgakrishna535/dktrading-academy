@@ -56,7 +56,7 @@ begin
     v_allowed := true;
   else
     v_allowed := coalesce(
-      (v_sub.status = 'trialing' and v_sub.trial_end is not null and v_sub.trial_end > now())
+      (v_sub.status in ('trialing','authenticated') and v_sub.trial_end is not null and v_sub.trial_end > now())
       or (v_sub.status = 'active' and (v_sub.current_period_end is null or v_sub.current_period_end > now())),
       false
     );
@@ -105,3 +105,54 @@ end $$;
 
 comment on function public.get_journal_subscription_access() is
   'Returns current journal subscription entitlement. Advisory until matching RLS policies are updated; enforcement config defaults OFF.';
+
+
+-- Admin-only subscription overview. No individual trade records or notes are returned.
+create or replace function public.get_dk_journal_subscription_admin_overview()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_result jsonb;
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.academy_admins a where a.user_id = auth.uid()
+  ) then
+    raise exception 'Not authorized' using errcode = '42501';
+  end if;
+
+  select jsonb_build_object(
+    'counts', jsonb_build_object(
+      'trialing', count(*) filter (where s.status in ('trialing','authenticated') and s.trial_end > now()),
+      'active', count(*) filter (where s.status = 'active'),
+      'past_due', count(*) filter (where s.status in ('past_due','halted')),
+      'cancelled', count(*) filter (where s.status in ('cancelled','completed','expired')),
+      'total', count(*)
+    ),
+    'subscriptions', coalesce(jsonb_agg(
+      jsonb_build_object(
+        'email', u.email,
+        'plan', p.plan_name,
+        'amount_paise', p.amount_paise,
+        'status', s.status,
+        'trial_end', s.trial_end,
+        'period_end', s.current_period_end,
+        'created_at', s.created_at
+      ) order by s.created_at desc
+    ), '[]'::jsonb)
+  )
+  into v_result
+  from public.journal_subscriptions s
+  join public.journal_subscription_plans p on p.id = s.plan_id
+  left join auth.users u on u.id = s.user_id;
+
+  return coalesce(v_result, jsonb_build_object('counts', '{}'::jsonb, 'subscriptions', '[]'::jsonb));
+end;
+$$;
+
+revoke all on function public.get_dk_journal_subscription_admin_overview() from public, anon;
+grant execute on function public.get_dk_journal_subscription_admin_overview() to authenticated;
+
