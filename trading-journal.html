@@ -529,9 +529,15 @@ function updateTradingInsights(){
  const dayRows=Object.entries(daily).sort((a,b)=>a[0].localeCompare(b[0]));
  const setText=(id,value)=>{$(id).textContent=value};
  if(dayRows.length){
-  const best=[...dayRows].sort((a,b)=>b[1].pnl-a[1].pnl)[0],worst=[...dayRows].sort((a,b)=>a[1].pnl-b[1].pnl)[0];
-  setText("insightBestDay",best[0]);setText("insightBestDayValue",money(best[1].pnl)+" · "+best[1].count+" trade(s)");
-  setText("insightWorstDay",worst[0]);setText("insightWorstDayValue",money(worst[1].pnl)+" · "+worst[1].count+" trade(s)");
+  const rankedDays=[...dayRows].sort((a,b)=>a[1].pnl-b[1].pnl||a[0].localeCompare(b[0]));
+  const best=rankedDays[rankedDays.length-1],worst=rankedDays[0];
+  if(dayRows.length===1){
+   setText("insightBestDay",best[0]);setText("insightBestDayValue",money(best[1].pnl)+" · "+best[1].count+" trade(s)");
+   setText("insightWorstDay","—");setText("insightWorstDayValue","Only 1 trading day recorded; need another date to compare.");
+  }else{
+   setText("insightBestDay",best[0]);setText("insightBestDayValue",money(best[1].pnl)+" · "+best[1].count+" trade(s)");
+   setText("insightWorstDay",worst[0]);setText("insightWorstDayValue",money(worst[1].pnl)+" · "+worst[1].count+" trade(s)");
+  }
  }else{
   ["insightBestDay","insightWorstDay"].forEach(id=>setText(id,"—"));
   ["insightBestDayValue","insightWorstDayValue"].forEach(id=>setText(id,"No data yet"));
