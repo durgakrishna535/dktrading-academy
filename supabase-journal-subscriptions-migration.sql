@@ -25,7 +25,7 @@ values
   ('monthly', 'Monthly', 39900, 'monthly', 1, 7, 1),
   ('quarterly', 'Quarterly', 99900, 'monthly', 3, 7, 2),
   ('yearly', 'Yearly', 399900, 'yearly', 1, 7, 3)
-on conflict (plan_code) do nothing; -- Never overwrite admin-approved prices/configuration on reruns.
+on conflict (plan_code) do update set amount_paise = excluded.amount_paise; -- Apply the explicitly approved subscription prices.
 
 create table if not exists public.journal_subscriptions (
   id uuid primary key default gen_random_uuid(),
