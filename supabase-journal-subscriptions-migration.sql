@@ -9,7 +9,7 @@ create table if not exists public.journal_subscription_plans (
   plan_name text not null,
   amount_paise integer not null check (amount_paise > 0),
   currency text not null default 'INR' check (currency = 'INR'),
-  billing_period text not null check (billing_period in ('monthly', 'quarterly', 'yearly')),
+  billing_period text not null check (billing_period in ('monthly', 'yearly')),
   billing_interval integer not null check (billing_interval > 0),
   trial_days integer not null default 7 check (trial_days between 0 and 30),
   razorpay_plan_id text unique,
@@ -23,7 +23,7 @@ insert into public.journal_subscription_plans
   (plan_code, plan_name, amount_paise, billing_period, billing_interval, trial_days, display_order)
 values
   ('monthly', 'Monthly', 29900, 'monthly', 1, 7, 1),
-  ('quarterly', 'Quarterly', 79900, 'quarterly', 1, 7, 2),
+  ('quarterly', 'Quarterly', 79900, 'monthly', 3, 7, 2),
   ('yearly', 'Yearly', 249900, 'yearly', 1, 7, 3)
 on conflict (plan_code) do update set
   plan_name = excluded.plan_name,
