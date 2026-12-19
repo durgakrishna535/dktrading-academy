@@ -105,7 +105,11 @@ Deno.serve(async (req) => {
     }
     for (const key of Object.keys(patch)) if (patch[key] === undefined) delete patch[key];
     const { error: updateError } = await admin.from("journal_subscriptions").update(patch).eq("id", sub.id);
-    if (updateError) throw updateError;
+    if (updateError) {
+      // Remove the event ledger row so Razorpay retries can safely process it again.
+      await admin.from("journal_payment_events").delete().eq("provider_event_id", eventId);
+      throw updateError;
+    }
     return new Response("ok", { status: 200 });
   } catch (error) {
     console.error("journal-razorpay-webhook error", error instanceof Error ? error.message : "unknown");
