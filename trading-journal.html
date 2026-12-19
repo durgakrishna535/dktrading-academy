@@ -180,6 +180,14 @@ main{width:min(1440px,96%)}
 @media print{.journal-quick-nav,.journal-collapse-toggle{display:none!important}.journal-collapsible.is-collapsed>.journal-section-content{display:block!important}}
 
 
+
+/* Journal subscription panel */
+.journal-subscription-panel{border-color:#806a35;background:linear-gradient(145deg,#1a241d,#101b28);margin:14px 0}
+.journal-subscription-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.journal-subscription-head h2{margin:0 0 5px;color:#f0d28b}
+.journal-plan-grid{display:grid;grid-template-columns:minmax(180px,260px) minmax(220px,1fr) auto;align-items:end;gap:12px;margin-top:12px}
+.journal-trial-note{font-size:12px;line-height:1.5;color:#b9c9d7;padding:10px;border:1px solid #36516a;border-radius:9px}
+@media(max-width:700px){.journal-plan-grid{grid-template-columns:1fr}.journal-subscription-panel button{width:100%}}
 /* Admin Student Performance: on-demand collapsible panel */
 .student-performance-panel{padding:12px 14px;border-color:#806a35;background:linear-gradient(145deg,#1b2634,#111d2b)}
 .student-performance-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:13px 15px;border:1px solid #806a35;border-radius:10px;background:linear-gradient(110deg,#292719,#10263a);color:#f0d28b}
@@ -197,6 +205,22 @@ main{width:min(1440px,96%)}
 </section>
 <section id="appView" class="hidden">
 <div class="topline" id="dashboardTop"><div><h1>Trading Dashboard</h1><div class="muted" id="userLabel"></div></div><div class="toolbar"><button class="secondary" id="exportBtn">Export CSV</button><label class="btn secondary" for="importFile">Import CSV</label><input class="hidden" id="importFile" type="file" accept=".csv,text/csv"><button class="secondary" id="logoutBtn">Logout</button></div></div>
+<section id="journalSubscriptionPanel" class="panel journal-subscription-panel">
+ <div class="journal-subscription-head"><div><h2>Journal Pro Subscription</h2><p class="muted">7-day trial · Recurring subscription · Secure Razorpay authorization</p></div><span id="journalSubscriptionStatus" class="status">Checking subscription...</span></div>
+ <div class="journal-plan-grid">
+  <label>Choose plan
+   <select id="journalPlanSelect">
+    <option value="monthly">Monthly · ₹299</option>
+    <option value="quarterly">Quarterly · ₹799</option>
+    <option value="yearly">Yearly · ₹2,499</option>
+   </select>
+  </label>
+  <div class="journal-trial-note">7-day free trial. The first recurring charge is scheduled after the trial, subject to your Razorpay mandate authorization. Review the amount and billing terms in checkout.</div>
+  <button type="button" id="journalSubscribeBtn">Start 7-Day Free Trial</button>
+ </div>
+ <div id="journalSubscriptionMessage" class="status" aria-live="polite"></div>
+</section>
+
 <nav id="journalQuickNav" class="journal-quick-nav" aria-label="Journal sections">
 <a href="#dashboardTop">Overview</a><a href="#journalReports">Reports</a><a href="#dailyPerformance">Daily P&amp;L</a><a href="#journalAnalytics">Analytics</a><a href="#journalRisk">Risk</a><a href="#stage10Portfolio">Capital</a><a href="#journalStrategies">Strategies</a><a href="#tradeEntryPanel">Add Trade</a><a href="#tradeHistoryPanel">History</a>
 </nav>
@@ -421,6 +445,52 @@ async function loadUserRiskSettings(){
  }catch(error){setStatus("riskSettingsStatus","Using device-saved limits; cloud sync unavailable: "+(error.message||""))}
 }
 function showSession(session){user=session?.user||null;$("authView").classList.toggle("hidden",!!user);$("appView").classList.toggle("hidden",!user);if(user){$("userLabel").textContent=user.email||"";loadTrades();checkJournalAdmin();loadUserRiskSettings();loadCapital()}else{$("journalAdminPanel").classList.add("hidden");$("stage3AdminPanel").classList.add("hidden")}}
+
+async function loadJournalSubscriptionStatus(){
+ if(!user)return;
+ const status=$("journalSubscriptionStatus");
+ try{
+  const {data,error}=await db.rpc("get_journal_subscription_access");
+  if(error)throw error;
+  const s=data||{};
+  status.textContent=s.status==="trialing"?"7-day trial active":s.status==="active"?"Subscription active":s.status==="admin"?"Admin access":s.enforcement_enabled?"Subscription required":"Access currently available";
+  $("journalSubscriptionMessage").textContent=s.trial_end?"Trial ends: "+new Date(s.trial_end).toLocaleString():s.current_period_end?"Current period ends: "+new Date(s.current_period_end).toLocaleDateString():"";
+ }catch(error){
+  status.textContent="Subscription status unavailable";
+  $("journalSubscriptionMessage").textContent="Subscription setup is pending. "+(error.message||"Run the subscription SQL migrations first.");
+ }
+}
+async function loadRazorpayCheckout(){
+ if(window.Razorpay)return true;
+ return new Promise(resolve=>{
+  const script=document.createElement("script");script.src="https://checkout.razorpay.com/v1/checkout.js";
+  script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script);
+ });
+}
+$("journalSubscribeBtn").addEventListener("click",async()=>{
+ const button=$("journalSubscribeBtn"),message=$("journalSubscriptionMessage");
+ if(!user){message.textContent="Please log in first.";return}
+ button.disabled=true;message.textContent="Preparing secure subscription...";
+ try{
+  const planCode=$("journalPlanSelect").value;
+  const {data,error}=await db.functions.invoke("journal-create-subscription",{body:{plan_code:planCode}});
+  if(error)throw error;
+  if(!data?.subscription_id||!data?.razorpay_key_id)throw new Error(data?.error||"Subscription setup is incomplete.");
+  const loaded=await loadRazorpayCheckout();if(!loaded)throw new Error("Could not load Razorpay Checkout. Please retry.");
+  const checkout=new window.Razorpay({
+   key:data.razorpay_key_id,subscription_id:data.subscription_id,name:"DK Trading Journal",
+   description:data.plan_name+" · 7-day free trial",
+   prefill:{email:user.email||""},
+   notes:{internal_subscription_id:data.internal_subscription_id||""},
+   theme:{color:"#39ff14"},
+   handler:()=>{message.textContent="Authorization submitted. Your trial access will update after server-side Razorpay webhook verification.";loadJournalSubscriptionStatus();}
+  });
+  checkout.on("payment.failed",response=>{message.textContent="Authorization/payment failed: "+(response.error?.description||"Please try again.");});
+  checkout.open();
+ }catch(error){message.textContent=error.message||"Unable to start subscription. Please try later."}
+ finally{button.disabled=false}
+});
+$("journalPlanSelect").addEventListener("change",()=>{const names={monthly:"Monthly · ₹299",quarterly:"Quarterly · ₹799",yearly:"Yearly · ₹2,499"};$("journalSubscriptionMessage").textContent="Selected: "+names[$("journalPlanSelect").value]+". Sample pricing; final plan configuration pending."});
 async function loadTrades(){setStatus("listStatus","Loading...");const {data,error}=await db.from("trading_journal_trades").select("*").eq("user_id",user.id).order("trade_date",{ascending:false}).order("created_at",{ascending:false});if(error){setStatus("listStatus","Could not load trades: "+error.message+" — check that the SQL setup was completed and the Supabase project is active.");return}trades=data||[];render();renderCapitalSummary()}
 
 const riskDefaults={loss:1000,target:1500,maxTrades:3};
